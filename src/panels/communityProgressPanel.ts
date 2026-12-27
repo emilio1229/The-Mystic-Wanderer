@@ -19,12 +19,12 @@ import {
 } from "../services/communityProgressService.js";
 
 const PREFIX = "woa:realm:community";
-const HOME = "woa:realm:home";
+const HOME = "woa:realm:menu:journey";
 const PURPLE = 0x542080;
 const GOLD = 0xD6AE55;
 
 function button(label: string, action: string, style: ButtonStyle = ButtonStyle.Secondary) {
-  return new ButtonBuilder().setLabel(label).setCustomId(action === HOME ? HOME : PREFIX + ":" + action).setStyle(style);
+  return new ButtonBuilder().setLabel(label).setCustomId(action.startsWith("woa:realm:") ? action : PREFIX + ":" + action).setStyle(style);
 }
 function xp(value: number | bigint) { return value.toLocaleString("en-US") + " XP"; }
 
@@ -76,7 +76,7 @@ async function profileView(guildId: string, userId: string, viewerId: string) {
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       button("👤 Browse Members", "browse"),
       ...(isSelf ? [button("🏷️ Display Title", "titles")] : [button("My Profile", "profile")]),
-      button("◀ Realm Panel", HOME)
+      button("◀ My WoA Journey", HOME)
     )
   ];
   return { embeds: [embed], components: rows };
@@ -106,7 +106,7 @@ async function leaderboardView(guildId: string, period: "lifetime" | "month" | "
         button("Monthly", "leaderboard:month", period === "month" ? ButtonStyle.Primary : ButtonStyle.Secondary),
         button("Weekly", "leaderboard:week", period === "week" ? ButtonStyle.Primary : ButtonStyle.Secondary)
       ),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button("👤 View Member Profile", "browse"), button("◀ Realm Panel", HOME))
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("👤 View Member Profile", "browse"), button("◀ My WoA Journey", HOME))
     ]
   };
 }
@@ -123,7 +123,7 @@ async function statisticsView(guildId: string, userId: string) {
   const embed = new EmbedBuilder().setColor(PURPLE).setTitle("📊 YOUR XP STATISTICS")
     .setDescription("**Lifetime:** " + xp(data.profile.totalXp) + "\n**This month:** " + xp(data.monthlyXp) + "\n**This week:** " + xp(data.weeklyXp) + "\n\n**XP by activity**\n" + lines)
     .setFooter({ text: "Wizards of Ark • XP activity ledger" });
-  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My Profile", "profile"), button("◀ Realm Panel", HOME))] };
+  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My Profile", "profile"), button("◀ My WoA Journey", HOME))] };
 }
 
 async function achievementsView(guildId: string, userId: string) {
@@ -147,7 +147,7 @@ async function achievementsView(guildId: string, userId: string) {
   const embed = new EmbedBuilder().setColor(PURPLE).setTitle("🏅 COMMUNITY ACHIEVEMENTS")
     .setDescription("**" + unlocked + " / " + milestones.length + " milestones unlocked**\n\n" + lines.join("\n"))
     .setFooter({ text: "Wizards of Ark • More rare and hidden achievements can be added over time" });
-  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My Profile", "profile"), button("◀ Realm Panel", HOME))] };
+  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My Profile", "profile"), button("◀ My WoA Journey", HOME))] };
 }
 
 async function hallView(guildId: string) {
@@ -164,7 +164,7 @@ async function hallView(guildId: string) {
   const embed = new EmbedBuilder().setColor(GOLD).setTitle("👑 HALL OF LEGENDS")
     .setDescription("**MONTHLY CHAMPIONS**\n" + championLines + "\n\n**ETERNAL LEGENDS · LEVEL 100+**\n" + legendLines)
     .setFooter({ text: "Wizards of Ark • Permanent community records" });
-  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Rankings", "leaderboard:lifetime"), button("◀ Realm Panel", HOME))] };
+  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Rankings", "leaderboard:lifetime"), button("◀ My WoA Journey", HOME))] };
 }
 
 async function titleSelectionView(guildId: string, userId: string) {
@@ -198,7 +198,7 @@ function browseView() {
       .setDescription("Choose a member to view their public WoA Profile, progression tier, lifetime XP, monthly activity and achievements.")],
     components: [
       new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(select),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Realm Panel", HOME))
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My WoA Journey", HOME))
     ]
   };
 }
