@@ -629,7 +629,7 @@ function realmCodexHome() {
     .addFields(
       { name: "🔮 ARCANE REALM", value: "Your Wizard, PvE Trials, Familiars, Chronicle, equipment, Sigils and Arcane Codex.", inline: false },
       { name: "🎟️ COMMUNITY EVENTS", value: "Giveaways, weekly hunts and community gatherings. Each live post contains its own entry, proof or RSVP instructions.", inline: false },
-      { name: "🧭 YOUR WO A JOURNEY", value: "Community profile, XP, achievements, titles, personal statistics and Astral Selection.", inline: false },
+      { name: "🧭 YOUR WOA JOURNEY", value: "Community profile, XP, achievements, titles, personal statistics and Astral Selection.", inline: false },
       { name: "🪄 RUNEBOUND MERCHANT", value: "Approved creature, equipment and item pricing, calculators and merchant requirements.", inline: false }
     )
     .setFooter({ text: "CODEX OF THE REALM  ✦  KNOWLEDGE IS POWER" });
