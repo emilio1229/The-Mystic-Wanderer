@@ -64,7 +64,7 @@ async function codex(i:ButtonInteraction,section="home"){
     const valid=["spell","armor","focus","relic","consumable","cosmetic"];
     if(!valid.includes(kind)){await codex(i,"home");return;}
     title="📚 ARCANE CODEX • "+(kind==="consumable"?"POTIONS":kind.toUpperCase()+"S");
-    const items=getItems(kind);
+    const items=getItems(kind as any);
     description=items.length?items.map(x=>x.emoji+" **"+x.name+"** — "+x.rarity+" • "+x.cost+" Sigils\n"+x.description+"\n"+(x.minLevel?"Requires Level "+x.minLevel+" • ":"")+(x.manaCost?"Mana cost: "+x.manaCost:"")).join("\n\n"):"No entries are currently listed in this category.";
   }
   await i.update({embeds:[new EmbedBuilder().setColor(0x35105C).setTitle(title).setDescription(description.slice(0,3900))
