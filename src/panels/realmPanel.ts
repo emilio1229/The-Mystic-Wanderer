@@ -656,8 +656,7 @@ function realmCategoryView(section: string) {
     add(button("👤 My Profile", REALM_PREFIX + ":community:profile"),
       button("📊 XP Statistics", REALM_PREFIX + ":community:stats"),
       button("🏅 Achievements", REALM_PREFIX + ":community:achievements"));
-    add(button("🌠 Astral Selection", "woa:realm:astral"),
-      button("🎁 My Rewards", REALM_PREFIX + ":community:rewards", ButtonStyle.Secondary));
+    add(button("🌠 Astral Selection", "woa:realm:astral"));
   } else if (section === "legends") {
     add(button("🏆 Leaderboards", REALM_PREFIX + ":community:leaderboard:lifetime"),
       button("👑 Hall of Legends", REALM_PREFIX + ":community:hall"));
