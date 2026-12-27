@@ -2,7 +2,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlag
 import { prisma } from "../database/prisma.js";
 import { arcaneStore } from "./store.js";
 import { battleStore } from "./battleStore.js";
-import { ARCANE_CLASSES, getClass, getItems, getPveEnemy } from "./catalog.js";
+import { ARCANE_CLASSES, ARCANE_PVE_ENEMIES, getClass, getItems, getPveEnemy } from "./catalog.js";
 
 export const ARCANE_COUNCIL_PREFIX = "woa:council:arcane";
 const button=(label:string,id:string,style:ButtonStyle=ButtonStyle.Primary)=>new ButtonBuilder().setLabel(label).setCustomId(id).setStyle(style);
@@ -30,6 +30,45 @@ async function battle(i:StringSelectMenuInteraction){const b:any=await battleSto
 
 async function closeBattle(i:ButtonInteraction,id:string){const b:any=await battleStore.get(id);if(!b||b.guildId!==i.guildId||b.status!=="active"){await i.reply({content:"That Trial is already closed.",flags:MessageFlags.Ephemeral});return;}await prisma.arcaneBattle.update({where:{id},data:{status:"finished"}});await i.update({embeds:[new EmbedBuilder().setColor(0xB22222).setTitle("🛑 TRIAL CLOSED").setDescription("The Council has ended the active Trial. No winner reward was issued.")],components:[back()]});}
 
-async function codex(i:ButtonInteraction){const spells=getItems("spell"),gear=getItems().filter(x=>x.kind!=="spell");const text="**Classes**\n"+ARCANE_CLASSES.map(x=>x.emoji+" **"+x.name+"** — "+x.role+"\n"+x.description).join("\n\n")+"\n\n**Gear**\n"+gear.map(x=>x.emoji+" **"+x.name+"** — "+x.rarity+" • "+x.cost+" Sigils").join("\n")+"\n\n**Spells**\n"+spells.map(x=>x.emoji+" **"+x.name+"** — "+x.rarity+" • "+x.cost+" Sigils").join("\n");await i.update({embeds:[new EmbedBuilder().setColor(0x35105C).setTitle("📚 ARCANE CODEX • COUNCIL VIEW").setDescription(text.slice(0,4000))],components:[back()]});}
+async function codex(i:ButtonInteraction,section="home"){
+  const base=ARCANE_COUNCIL_PREFIX+":codex";
+  const rows=[
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🧙 Classes",base+":classes"),
+      button("✨ Spells",base+":spell"),
+      button("🛡️ Armor",base+":armor"),
+      button("🪄 Focus",base+":focus")
+    ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🔶 Relics",base+":relic"),
+      button("🧪 Potions",base+":consumable"),
+      button("🎭 Cosmetics",base+":cosmetic"),
+      button("👹 Enemies",base+":enemies")
+    )
+  ];
+  if(section==="home"){
+    await i.update({embeds:[new EmbedBuilder().setColor(0x35105C).setTitle("📚 ARCANE CODEX • COUNCIL REFERENCE")
+      .setDescription("A live reference generated from the Arcane Realm catalog. Choose a category to inspect its current classes, offerings or PvE creatures. This view is read-only.")
+      .setFooter({text:"THE WIZARDS OF ARK  ✦  HIGH COUNCIL"})],components:[...rows,back()]});
+    return;
+  }
+  let title="",description="";
+  if(section==="classes"){
+    title="🧙 ARCANE CLASSES";
+    description=ARCANE_CLASSES.map(x=>x.emoji+" **"+x.name+"** — "+x.role+"\n"+x.description+"\n❤️ "+x.base.maxHp+" HP • 🔮 "+x.base.maxMana+" Mana • ⚔️ "+x.base.power+" Power • 🛡️ "+x.base.defense+" Defense • ⚡ "+x.base.speed+" Speed\nSpecial: **"+x.special.name+"** ("+x.special.manaCost+" Mana) — "+x.special.description).join("\n\n");
+  }else if(section==="enemies"){
+    title="👹 ARCANE ENEMIES";
+    description=ARCANE_PVE_ENEMIES.map(x=>x.emoji+" **"+x.name+"** — "+x.rarity+"\n"+x.description+"\n❤️ "+x.maxHp+" HP • 🔮 "+x.maxMana+" Mana • ⚔️ "+x.power+" Power • 🛡️ "+x.defense+" Defense • ⚡ "+x.speed+" Speed\n🏆 "+x.rewardXp+" XP • 💠 "+x.rewardSigils+" Sigils").join("\n\n");
+  }else{
+    const kind=section;
+    const valid=["spell","armor","focus","relic","consumable","cosmetic"];
+    if(!valid.includes(kind)){await codex(i,"home");return;}
+    title="📚 ARCANE CODEX • "+(kind==="consumable"?"POTIONS":kind.toUpperCase()+"S");
+    const items=getItems(kind);
+    description=items.length?items.map(x=>x.emoji+" **"+x.name+"** — "+x.rarity+" • "+x.cost+" Sigils\n"+x.description+"\n"+(x.minLevel?"Requires Level "+x.minLevel+" • ":"")+(x.manaCost?"Mana cost: "+x.manaCost:"")).join("\n\n"):"No entries are currently listed in this category.";
+  }
+  await i.update({embeds:[new EmbedBuilder().setColor(0x35105C).setTitle(title).setDescription(description.slice(0,3900))
+    .setFooter({text:"Live catalog reference • The Wizards of Ark"})],components:[...rows,back()]});
+}
 
-export async function handleArcaneCouncilPanel(i:Interaction){if(!("customId" in i)||typeof i.customId!=="string")return false;if(!i.customId.startsWith(ARCANE_COUNCIL_PREFIX+":"))return false;const section=i.customId.slice((ARCANE_COUNCIL_PREFIX+":").length);if(i.isUserSelectMenu()&&section==="player"){await player(i);return true;}if(i.isStringSelectMenu()&&section==="battle"){await battle(i);return true;}if(!i.isButton())return true;if(section==="home"){await i.update(buildArcaneCouncilPanel());return true;}if(section==="players"){await players(i);return true;}if(section==="battles"){await battles(i);return true;}if(section==="codex"){await codex(i);return true;}if(section==="stats"){await stats(i);return true;}const p=section.split(":");if(p[0]==="xp"&&p.length===3){await awardXp(i,p[1],Number(p[2]));return true;}if(p[0]==="reset"&&p[1]){await reset(i,p[1]);return true;}if(p[0]==="close"&&p[1]){await closeBattle(i,p[1]);return true;}return true;}
+export async function handleArcaneCouncilPanel(i:Interaction){if(!("customId" in i)||typeof i.customId!=="string")return false;if(!i.customId.startsWith(ARCANE_COUNCIL_PREFIX+":"))return false;const section=i.customId.slice((ARCANE_COUNCIL_PREFIX+":").length);if(i.isUserSelectMenu()&&section==="player"){await player(i);return true;}if(i.isStringSelectMenu()&&section==="battle"){await battle(i);return true;}if(!i.isButton())return true;if(section==="home"){await i.update(buildArcaneCouncilPanel());return true;}if(section==="players"){await players(i);return true;}if(section==="battles"){await battles(i);return true;}if(section==="codex"){await codex(i);return true;}if(section.startsWith("codex:")){await codex(i,section.slice("codex:".length));return true;}if(section==="stats"){await stats(i);return true;}const p=section.split(":");if(p[0]==="xp"&&p.length===3){await awardXp(i,p[1],Number(p[2]));return true;}if(p[0]==="reset"&&p[1]){await reset(i,p[1]);return true;}if(p[0]==="close"&&p[1]){await closeBattle(i,p[1]);return true;}return true;}
