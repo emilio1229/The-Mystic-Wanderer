@@ -98,7 +98,7 @@ async function showRaffles(interaction: ButtonInteraction) {
     embed.setDescription(raffles.slice(0, 10).map((raffle, index) => `**${index + 1}. ${raffle.name || "Unnamed Giveaway"}**\n🎁 ${raffle.prize}\n👥 ${raffle.entries.length} entries • Ends <t:${Math.floor(raffle.endsAt / 1000)}:R>`).join("\n\n"));
     for (const raffle of raffles.slice(0, 4)) if (raffle.messageId) components.push(new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setLabel(`🎟️ Open ${raffle.name || "Giveaway"}`.slice(0, 80)).setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${raffle.guildId}/${raffle.channelId}/${raffle.messageId}`)));
   }
-  components.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("🎁 Host a Giveaway", `${REALM_PREFIX}:community-raffle:create`), button("📋 My Giveaways", `${REALM_PREFIX}:community-raffle:mine`, ButtonStyle.Secondary), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary)));
+  components.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("🎁 Host a Giveaway", `${REALM_PREFIX}:community-raffle:create`), button("📋 My Giveaways", `${REALM_PREFIX}:community-raffle:mine`, ButtonStyle.Secondary), button("◀ Events & Raffles", `${REALM_PREFIX}:menu:events`, ButtonStyle.Secondary)));
   await interaction.update({ embeds: [embed], components });
 }
 
@@ -107,7 +107,7 @@ async function showBounties(interaction: ButtonInteraction) {
   const embed = new EmbedBuilder().setTitle("📜 THE BOUNTY BOARD").setFooter({ text: "The Wizards of Ark • Weekly Hunt" });
   if (!bounties.length) embed.setDescription("No active bounties are posted right now. The Council will inscribe the next hunt soon.");
   else embed.setDescription(bounties.slice(0, 5).map((bounty, index) => `**${index + 1}. Weekly Hunt**\n${bounty.dinos.map((dino, i) => `• **${dino}** — ${bounty.stats[i] ?? "Any stat"} ▸ 40–50`).join("\n")}${bounty.bonus ? `\n⚡ **Bonus:** ${bounty.bonus}` : ""}\n🗓️ Posted <t:${Math.floor(bounty.createdAt / 1000)}:R>`).join("\n\n"));
-  await interaction.update({ embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] });
+  await interaction.update({ embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Events & Raffles", `${REALM_PREFIX}:menu:events`, ButtonStyle.Secondary))] });
 }
 
 async function showEvents(interaction: ButtonInteraction, notice?: string) {
@@ -148,7 +148,7 @@ async function showEvents(interaction: ButtonInteraction, notice?: string) {
   components.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
     button("➕ Create Event", REALM_PREFIX + ":community:create"),
     button("📋 My Events", REALM_PREFIX + ":community:mine", ButtonStyle.Secondary),
-    button("◀ Realm", REALM_PREFIX + ":home", ButtonStyle.Secondary)
+    button("◀ Events & Raffles", REALM_PREFIX + ":menu:events", ButtonStyle.Secondary)
   ));
   await interaction.update({ embeds: [embed], components });
 }
@@ -475,7 +475,7 @@ async function showRuneBoundHome(interaction: ButtonInteraction) {
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("📖 Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary), button("📚 Full Pricing Guide", REALM_PREFIX + ":runebound:guide")),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button("📋 My Pricing Requests", REALM_PREFIX + ":runebound:requests", ButtonStyle.Secondary), button("🏪 Full Shop Calculator", REALM_PREFIX + ":runebound:shop")),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Realm", REALM_PREFIX + ":home", ButtonStyle.Secondary))
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Merchant", REALM_PREFIX + ":menu:merchant", ButtonStyle.Secondary))
     ]
   });
 }
@@ -621,7 +621,7 @@ async function showUnknown(interaction: ButtonInteraction, section: string) { aw
 
 function button(label: string, customId: string, style: ButtonStyle = ButtonStyle.Primary) { return new ButtonBuilder().setLabel(label).setCustomId(customId).setStyle(style); }
 
-function realmCodexHome() { return { embeds: [new EmbedBuilder().setColor(0x542080).setAuthor({ name: "✦ WIZARDS OF ARK  /  FIELD GUIDE" }).setTitle("📚 THE REALM CODEX").setDescription("*The field guide to the realms, written for those who dare to explore.*\n\nChoose a chamber below and uncover its secrets.").setFooter({ text: "CODEX OF THE REALM  ✦  KNOWLEDGE IS POWER" })], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${REALM_PREFIX}:codex:arcane`), button("🎟️ Raffles", `${REALM_PREFIX}:codex:raffles`), button("📜 Bounties", `${REALM_PREFIX}:codex:bounties`)), new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Events", `${REALM_PREFIX}:codex:events`), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] }; }
+function realmCodexHome() { return { embeds: [new EmbedBuilder().setColor(0x542080).setAuthor({ name: "✦ WIZARDS OF ARK  /  FIELD GUIDE" }).setTitle("📚 THE REALM CODEX").setDescription("*The field guide to the realms, written for those who dare to explore.*\n\nChoose a chamber below and uncover its secrets.").setFooter({ text: "CODEX OF THE REALM  ✦  KNOWLEDGE IS POWER" })], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${REALM_PREFIX}:codex:arcane`), button("🎟️ Raffles", `${REALM_PREFIX}:codex:raffles`), button("📜 Bounties", `${REALM_PREFIX}:codex:bounties`)), new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Events", `${REALM_PREFIX}:codex:events`), button("◀ Chronicles", `${REALM_PREFIX}:menu:chronicles`, ButtonStyle.Secondary))] }; }
 
 function realmCodexSection(section: string) {
   const data: Record<string,{title:string;description:string}> = {
@@ -632,7 +632,7 @@ function realmCodexSection(section: string) {
   };
   const item=data[section];
   if(!item) return realmCodexHome();
-  return { embeds: [new EmbedBuilder().setColor(0x542080).setTitle(item.title).setDescription(item.description)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("📚 Codex", `${REALM_PREFIX}:codex`), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] };
+  return { embeds: [new EmbedBuilder().setColor(0x542080).setTitle(item.title).setDescription(item.description)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("📚 Codex", `${REALM_PREFIX}:codex`), button("◀ Chronicles", `${REALM_PREFIX}:menu:chronicles`, ButtonStyle.Secondary))] };
 }
 
 function realmCategoryView(section: string) {
@@ -646,7 +646,7 @@ function realmCategoryView(section: string) {
     : section === "legends"
       ? "Discover the Realm's leading adventurers, community records and member profiles."
       : section === "merchant"
-        ? "Creature pricing, shop valuations and RuneBound trade references."
+        ? "RuneBound creature pricing, shop calculators and approved trade references."
         : section === "events"
           ? "Explore community giveaways, weekly hunts and upcoming gatherings."
           : "Guides and knowledge for the systems of the Wizards of Ark.";
@@ -662,11 +662,7 @@ function realmCategoryView(section: string) {
       button("👑 Hall of Legends", REALM_PREFIX + ":community:hall"));
     add(button("🔎 Browse Members", REALM_PREFIX + ":community:browse"));
   } else if (section === "merchant") {
-    add(button("🧮 Creature Calculator", REALM_PREFIX + ":runebound:start"),
-      button("📖 Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary));
-    add(button("📚 Full Pricing Guide", REALM_PREFIX + ":runebound:guide", ButtonStyle.Secondary),
-      button("📋 My Pricing Requests", REALM_PREFIX + ":runebound:requests", ButtonStyle.Secondary));
-    add(button("🏪 Full Shop Calculator", REALM_PREFIX + ":runebound:shop"));
+    add(button("🪄 Open RuneBound Merchant", REALM_PREFIX + ":runebound"));
   } else if (section === "events") {
     add(button("🎟️ Ritual Chamber", REALM_PREFIX + ":raffles"),
       button("📜 Hunt Board", REALM_PREFIX + ":bounties"),
@@ -693,7 +689,7 @@ export async function buildRealmPanel(guildId?: string, userId?: string) {
     .setDescription("*Beyond the veil lies a realm of fellowship, discovery and arcane wonder.*\n\nWelcome to the **Realm Portal**. Choose a chamber to continue your WoA journey.")
     .setImage("https://raw.githubusercontent.com/emilio1229/The-Mystic-Wanderer/main/assets/Arcane%20Realm%20Panel.png")
     .addFields(
-      { name: "🧭 MY WOA JOURNEY", value: "Your community profile, XP, achievements and rewards.", inline: true },
+      { name: "🧭 MY WOA JOURNEY", value: "Your community profile, XP, achievements and personal history.", inline: true },
       { name: "🔮 ARCANE REALM", value: "Your Wizard, PvE Trials, Familiars and Chronicle.", inline: true },
       { name: "🪄 MERCHANT & TRADE", value: "RuneBound calculators, pricing guides and shop tools.", inline: true },
       { name: "🏆 HALL OF LEGENDS", value: "Rankings, champions and community records.", inline: true },
