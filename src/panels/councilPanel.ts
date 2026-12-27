@@ -92,38 +92,111 @@ export function isCouncilMember(interaction: Interaction) {
   return Array.from(roleIds).some(roleId => env.councilRoleIds.includes(roleId));
 }
 
+function councilCategoryView(section: string) {
+  const definitions: Record<string, { title: string; description: string; actions: [string, string, ButtonStyle?][] }> = {
+    realm: {
+      title: "🏛️ REALM MANAGEMENT",
+      description: "Oversee the WoA community, review activity and manage server-level controls.",
+      actions: [
+        ["📊 Statistics", "statistics"], ["⚙️ Configuration", "configuration"],
+        ["🛡️ Admin Access", "admin-access"], ["🧹 Channel Cleanup", "cleanup"]
+      ]
+    },
+    community: {
+      title: "🎟️ COMMUNITY AFFAIRS",
+      description: "Manage community gatherings, giveaways, weekly hunts and player submissions.",
+      actions: [
+        ["🎟️ Raffles", "raffles"], ["🏆 Events", "events"], ["📜 Weekly Hunts", "bounties"],
+        ["🌿 Review Event Submissions", "community:review"],
+        ["🎁 Review Giveaway Submissions", "community-raffles:review"],
+        ["📦 Prize Delivery Tracking", "raffles:delivery"]
+      ]
+    },
+    economy: {
+      title: "💎 ECONOMY & REWARDS",
+      description: "Manage Sigils, community rewards and RuneBound pricing approvals.",
+      actions: [
+        ["💎 Sigil Economy", "economy"], ["🎁 Rewards", "rewards"],
+        ["🧮 RuneBound Approvals", "runebound:review"]
+      ]
+    },
+    arcane: {
+      title: "🔮 ARCANE REALM",
+      description: "Oversee Wizards, PvE Trials, progression and the Arcane game catalog.",
+      actions: [["🔮 Open Arcane Council", "arcane:home"]]
+    },
+    scribe: {
+      title: "🧩 ARCANE SCRIBE",
+      description: "Create and manage community riddles and their automatic controls.",
+      actions: [["🧩 Riddle Chamber", "riddles"]]
+    },
+    traders: {
+      title: "🪄 LICENSED TRADER REGISTRY",
+      description: "Maintain licensed merchants, shop affiliations and the public directory.",
+      actions: [["🪄 Manage Licensed Traders", "licensed-traders"]]
+    },
+    wanderer: {
+      title: "✨ MYSTIC WANDERER",
+      description: "Control where the Wanderer may speak, his schedule, personality and activity limits.",
+      actions: [["✨ Open Wanderer Controls", "wanderer:home"]]
+    }
+  };
+  const item = definitions[section];
+  if (!item) return {
+    embeds: [new EmbedBuilder().setColor(0x542080).setTitle("🏛️ COUNCIL CHAMBER").setDescription("That Council section could not be found.")],
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Council", `${COUNCIL_PREFIX}:home`, ButtonStyle.Secondary))]
+  };
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+  for (let i = 0; i < item.actions.length; i += 4) {
+    rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(...item.actions.slice(i, i + 4).map(([label, action, style]) =>
+      button(label, `${COUNCIL_PREFIX}:${action}`, style ?? ButtonStyle.Primary)
+    )));
+  }
+  rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Council", `${COUNCIL_PREFIX}:home`, ButtonStyle.Secondary)));
+  return {
+    embeds: [new EmbedBuilder().setColor(0x542080)
+      .setAuthor({ name: "✦ WIZARDS OF ARK  /  HIGH COUNCIL" })
+      .setTitle(item.title)
+      .setDescription(item.description)
+      .setFooter({ text: "THE HIGH COUNCIL  ✦  SELECT AN ADMINISTRATION CONTROL" })],
+    components: rows
+  };
+}
+
 export async function buildCouncilPanel(guildId: string) {
   const [eventCount, raffleCount, runeBoundCount] = await Promise.all([
     countPendingCommunityEvents(guildId), countPendingCommunityRaffles(guildId), countPendingRuneBoundApprovals(guildId)
   ]);
   const pendingCount = eventCount + raffleCount + runeBoundCount;
-  const chamber = new EmbedBuilder()
+  const embed = new EmbedBuilder()
     .setColor(0x35105C)
     .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  THE HIGH COUNCIL" })
     .setTitle("👑 THE HIGH COUNCIL CHAMBER")
-    .setDescription("*The seat of stewardship, where the Realm is guided and its workings are kept in balance.*\n\nWelcome, Council. Every control is gathered here so the keepers of WoA can administer the community without memorizing commands.")
+    .setDescription("*The seat of stewardship, where the Realm is guided and its workings are kept in balance.*\n\nWelcome, Council. Choose an area to manage. Each chamber contains only the controls relevant to that task.")
     .addFields(
-      { name: "✧ REALM STEWARDSHIP", value: "Economy, rewards, statistics and configuration.", inline: true },
+      { name: "🔔 PENDING COUNCIL ACTIONS", value: pendingCount ? `**${pendingCount}** submission${pendingCount === 1 ? "" : "s"} awaiting review.` : "✨ All clear. No approvals are waiting right now.", inline: false },
       { name: "✧ COMMUNITY AFFAIRS", value: "Events, raffles, weekly hunts and player submissions.", inline: true },
-      { name: "✧ ARCANE ARCHIVES", value: "Riddles, Wizard progression and the Licensed Trader registry.", inline: true }
-    ).setFooter({ text: "THE WIZARDS OF ARK  ✦  COUNCIL ACCESS ONLY" });
-  const operations = new EmbedBuilder().setColor(0x542080).setTitle("🗝️ CHAMBERS OF ADMINISTRATION")
-    .setDescription("*Select a chamber to open its controls. Existing Council permissions remain in force.*")
-    .addFields(
-      { name: "💎 ECONOMY & REWARDS", value: "Assign or inspect Sigils and review the reward shop.", inline: true },
-      { name: "🎟️ RITUALS & EVENTS", value: "Manage giveaways, scheduled gatherings and the Weekly Hunt.", inline: true },
-      { name: "📊 REALM OVERSIGHT", value: "Review activity, runtime settings and channel cleanup.", inline: true },
-      { name: "🧩 ARCANE SCRIBE", value: "Create and manage community riddles and automatic controls.", inline: true },
-      { name: "🔮 ARCANE REALM", value: "Oversee Wizards, Trials and game progression.", inline: true },
-      { name: "🪄 TRADER'S REGISTRY", value: "Maintain licensed merchants, affiliations and directory sync.", inline: true }
-    ).addFields({ name: "🔔 PENDING COUNCIL ACTIONS", value: pendingCount ? `**${pendingCount}** item${pendingCount === 1 ? "" : "s"} awaiting review across events, giveaways and RuneBound pricing.` : "All clear. No approvals are waiting right now.", inline: false })
-    .setFooter({ text: "✦ THE HIGH COUNCIL CHAMBER  /  WIZARDS, WARLOCKS & WITCHES" });
-  return { embeds: [chamber, operations], components: [
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button(pendingCount ? `🔔 Notifications • ${pendingCount}` : "🔔 Notifications", `${COUNCIL_PREFIX}:notifications`, pendingCount ? ButtonStyle.Danger : ButtonStyle.Secondary)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("💎 Economy", `${COUNCIL_PREFIX}:economy`), button("🎟️ Raffles", `${COUNCIL_PREFIX}:raffles`), button("🏆 Events", `${COUNCIL_PREFIX}:events`), button("📜 Bounties", `${COUNCIL_PREFIX}:bounties`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🎁 Rewards", `${COUNCIL_PREFIX}:rewards`), button("📊 Statistics", `${COUNCIL_PREFIX}:statistics`), button("⚙️ Configuration", `${COUNCIL_PREFIX}:configuration`), button("🧩 Riddles", `${COUNCIL_PREFIX}:riddles`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🔮 Arcane Realm", `${COUNCIL_PREFIX}:arcane:home`), button("🛡️ Admin Access", `${COUNCIL_PREFIX}:admin-access`), button("🧹 Channel Cleanup", `${COUNCIL_PREFIX}:cleanup`), button("🪄 Licensed Traders", `${COUNCIL_PREFIX}:licensed-traders`), button("🧙 Mystic Wanderer", `${COUNCIL_PREFIX}:wanderer:home`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 RuneBound Pricing Approvals", `${COUNCIL_PREFIX}:runebound:review`, ButtonStyle.Success))
+      { name: "✧ REALM STEWARDSHIP", value: "Players, statistics, economy and server controls.", inline: true },
+      { name: "✧ ARCANE SYSTEMS", value: "Arcane Realm, Arcane Scribe and the Mystic Wanderer.", inline: true }
+    )
+    .setFooter({ text: "THE WIZARDS OF ARK  ✦  COUNCIL ACCESS ONLY" });
+  return { embeds: [embed], components: [
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button(pendingCount ? `🔔 Notifications • ${pendingCount}` : "🔔 Notifications", `${COUNCIL_PREFIX}:notifications`, pendingCount ? ButtonStyle.Danger : ButtonStyle.Secondary)
+    ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🏛️ Realm Management", `${COUNCIL_PREFIX}:menu:realm`),
+      button("🎟️ Community Affairs", `${COUNCIL_PREFIX}:menu:community`),
+      button("💎 Economy & Rewards", `${COUNCIL_PREFIX}:menu:economy`)
+    ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🔮 Arcane Realm", `${COUNCIL_PREFIX}:menu:arcane`),
+      button("🧩 Arcane Scribe", `${COUNCIL_PREFIX}:menu:scribe`),
+      button("🪄 Trader Registry", `${COUNCIL_PREFIX}:menu:traders`)
+    ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("✨ Wanderer Controls", `${COUNCIL_PREFIX}:menu:wanderer`)
+    )
   ] };
 }
 
@@ -176,6 +249,7 @@ export async function handleCouncilPanel(interaction: Interaction) {
   if (interaction.isChannelSelectMenu()) { await handleCouncilChannelSelect(interaction); return true; }
   if (interaction.isStringSelectMenu()) { await handleCouncilStringSelect(interaction); return true; }
   const section = interaction.customId.slice(`${COUNCIL_PREFIX}:`.length);
+  if (section.startsWith("menu:")) await interaction.update(councilCategoryView(section.slice("menu:".length)));
   if (section === "home") await interaction.update(await buildCouncilPanel(interaction.guildId ?? ""));
   else if (section === "notifications") await showCouncilNotifications(interaction);
   else if (section === "notifications:dm-toggle") {
