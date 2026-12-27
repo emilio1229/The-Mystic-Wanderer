@@ -33,11 +33,12 @@ function hall(c:any,b:number){
       {name:"✨ PREPARED SPELLS",value:spells,inline:false},
       {name:"🔶 BOUND RELICS",value:relics,inline:true},
       {name:"🎭 ILLUSIONS",value:cosmetics,inline:true},
+      {name:"🌟 SPECIAL MOVE",value:"**"+cl.special.name+"** — "+cl.special.description,inline:false},
       {name:"⚔️ THE TRIALS",value:"Face PvE creatures, earn XP and Sigils, and advance your Chronicle.",inline:false}
     ));
   return {embeds:[embed],components:[
-    row(btn("🧙 Wizard",ARCANE_PREFIX+":profile"),btn("🛡️ Armory",ARCANE_PREFIX+":equip"),btn("🔮 Sigil Exchange",ARCANE_PREFIX+":shop"),btn("⚔️ Trials",ARCANE_PREFIX+":battle")),
-    row(btn("🐾 Familiars",ARCANE_PREFIX+":familiars"),btn("📖 Chronicle",ARCANE_PREFIX+":story"),btn("🏆 Rankings",ARCANE_PREFIX+":rankings"),btn("📚 Codex",ARCANE_PREFIX+":codex"),btn("◀ Realm","woa:realm:home",ButtonStyle.Secondary))
+    row(btn("🛡️ Armory",ARCANE_PREFIX+":equip"),btn("🔮 Sigil Exchange",ARCANE_PREFIX+":shop"),btn("⚔️ PvE Trials",ARCANE_PREFIX+":battle"),btn("🐾 Familiars",ARCANE_PREFIX+":familiars")),
+    row(btn("📖 Chronicle",ARCANE_PREFIX+":story"),btn("🏆 Rankings",ARCANE_PREFIX+":rankings"),btn("📚 Codex",ARCANE_PREFIX+":codex"),btn("◀ Realm","woa:realm:home",ButtonStyle.Secondary))
   ]};
 }
 async function profile(i:ButtonInteraction){const c=await arcaneStore.get(i.guildId!,i.user.id);if(!c){await respondUpdate(i,createView());return;}const cl=getClass(c.classId)!,sigils=await sigilStore.getBalance(i.guildId!,i.user.id);await respondUpdate(i,{embeds:[arcaneFooter(new EmbedBuilder().setColor(WOA_VIOLET).setAuthor({name:"✦ WIZARDS OF ARK  /  CHARACTER GRIMOIRE"}).setTitle("🧙 "+c.name)).setDescription(cl.emoji+" **"+cl.name+"** • "+cl.role+"\nLevel **"+c.level+"** • XP "+c.xp+"/"+c.level*100+"\n❤️ "+c.hp+" HP • 🔮 "+c.mana+" Mana • 💠 "+sigils+" Sigils").addFields({name:"🛡️ Armor",value:getItem(c.armorId)?.name||"None",inline:true},{name:"🪄 Focus",value:getItem(c.focusId)?.name||"None",inline:true},{name:"🔮 Relics",value:c.relicIds.map(x=>getItem(x)?.name).join(", ")||"None",inline:false},{name:"✨ Spellbook",value:c.equippedSpellIds.map(x=>getItem(x)?.name).join(", ")||"None",inline:false},{name:"🎭 Illusionist",value:c.cosmetics.map(x=>getItem(x)?.name).join(", ")||"None",inline:false},{name:"🌟 Special Move",value:"**"+cl.special.name+"** — "+cl.special.description,inline:false})],components:[row(btn("🔮 Grand Sigil Exchange",ARCANE_PREFIX+":shop"),btn("⚙️ Equip",ARCANE_PREFIX+":equip"),btn("◀ Hall",ARCANE_PREFIX+":open",ButtonStyle.Secondary))]});}
