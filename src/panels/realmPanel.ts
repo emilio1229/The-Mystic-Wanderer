@@ -576,8 +576,8 @@ function runeBoundRatesView() {
   const base = ["0–49: Free", "50–54: +813", "55–59: +1,625", "60–64: +3,250", "65–69: +4,875", "70–74: +6,500", "75–79: +8,125", "80+: +9,750"];
   const mutations = ["0: Free", "2–10: +650", "12–20: +1,625", "22–40: +3,250", "42–60: +6,500", "62–80: +9,750", "82–100: +13,000", "102+: Council approval required"];
   return {
-    embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("📖 RUNEBOUND MERCHANT • PRICING CODEX")
-      .setDescription("**Creature tier**\nC: 2,000 • B: 4,000 • A: 10,000 • S: 15,000 • Legendary: 20,000\n\n**Variant**\nTek: +4,000\n\n**Per base stat (each stat priced separately)**\n" + base.map(line => "• " + line).join("\n") + "\n\n**Mutation points**\n" + mutations.map(line => "• " + line).join("\n") + "\n\nOther rarity / Shiny fees are entered manually. Rates include the 35% reduction stated in the WoA calculator.")
+    embeds: [new EmbedBuilder().setColor(0x7B2CBF).setTitle("📖 RUNEBOUND • CREATURE CALCULATOR RATES")
+      .setDescription("**Creature tier minimums**\nC: 2,000 • B: 4,000 • A: 10,000 • S: 15,000 • Legendary: 20,000\n\n**Variant**\nTek: +4,000\n\n**Calculator base-stat surcharge** (each qualifying stat is priced separately)\n" + base.map(line => "• " + line).join("\n") + "\n\n**Calculator mutation surcharge**\n" + mutations.map(line => "• " + line).join("\n") + "\n\nThese calculator rates apply the stated **35% WoA calculator reduction** to the full guide surcharges. For Shiny creatures, essences, equipment, saddles, potions, traits and complete merchant rules, open the **Full Pricing Guide**. All prices are in in-game points.")
       .setFooter({ text: "The Wizards of Ark • RuneBound Merchant" })],
     components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("🧮 Calculate Creature", REALM_PREFIX + ":runebound:start"), button("📚 Full Pricing Guide", REALM_PREFIX + ":runebound:guide"), button("◀ RuneBound", REALM_PREFIX + ":runebound", ButtonStyle.Secondary))]
   };
