@@ -105,6 +105,7 @@ export async function handleFamiliarInteraction(i: Interaction) {
       if (!r.ownedIds.includes(id)) throw new Error("You have not discovered that familiar yet.");
       await prisma.arcaneFamiliarCollection.update({ where: { id: r.id }, data: { equippedId: id } });
     } else if (action === "bond" && i.isButton()) {
+      if (r.bond >= 120) throw new Error("Your Familiar Bond is already at its maximum (120). No Sigils were spent.");
       if (await sigilStore.getBalance(i.guildId, i.user.id) < 5) throw new Error("Familiar training costs 5 Sigils. Earn more through Realm activities or Trials.");
       await sigilStore.addTransaction(i.guildId, i.user.id, -5, "Arcane Familiar Bond Training", { type: "redeem" });
       const nextBond = Math.min(120, r.bond + 10);
