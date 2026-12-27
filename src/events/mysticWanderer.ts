@@ -53,41 +53,23 @@ function chooseLine(guildId: string, category: MysticWandererCategory) {
 
 
 function buildHelpResponse() {
-  const foundations = new EmbedBuilder()
+  const embed = new EmbedBuilder()
     .setColor(0x542080)
-    .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  PLAYER FIELD GUIDE" })
+    .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  PLAYER GUIDE" })
     .setTitle("🧙 THE MYSTIC WANDERER")
     .setDescription(
-      "*Your guide to the Mystic Wanderer and the systems of the WoA Realm.*\n\n" +
-      "**Start here:** Use **/realm** for your private, interactive Realm Portal. Only you can see and operate your panel. **/council** is reserved for authorized staff."
+      "*Greetings, traveler. I can point you toward the tools and adventures of the WoA Realm.*\n\n" +
+      "**Start with /realm** to open your private player hub. Mentioning me only displays this public guide; it does not open a panel."
     )
     .addFields(
-      { name: "🌌 THE REALM PORTAL", value: "Open your profile, XP statistics, achievements, rankings, Hall of Legends, member browser, Astral Selection, Arcane Realm, giveaways, hunts, events, Field Codex and RuneBound Merchant.", inline: false },
-      { name: "💬 COMMUNITY XP & LEVELS", value: "Earn XP by participating in the community. Level up, unlock achievements and titles, and climb the weekly, monthly and lifetime rankings.", inline: false },
-      { name: "👤 PROFILE, TITLES & ACHIEVEMENTS", value: "Your profile shows level, tier, lifetime/weekly/monthly XP, rank, title and recent activity. XP Statistics breaks down message and reaction XP. Unlock milestones at **100, 1k, 5k, 25k and 75k lifetime XP**, plus Levels **25, 50, 75 and 100**. Choose an unlocked display title; Browse Members opens public member profiles.", inline: false },
-      { name: "🏆 RANKINGS & HALL OF LEGENDS", value: "Compare lifetime, monthly and weekly community rankings. The Hall records monthly champions and Level 100+ Eternal Legends. Lifetime XP is permanent; the other boards track their own periods.", inline: false },
-      { name: "🌠 ASTRAL SELECTION & SIGILS", value: "Astral Selection keeps your private history of Sigil rewards. Sigils are separate from community XP. Earn them through Realm activities such as riddles and Arcane PvE Trials, then spend them in the Arcane Realm on spells, gear, relics, cosmetics and familiar training.", inline: false }
+      { name: "🧭 MY WOA JOURNEY", value: "Your profile, community XP, achievements, titles, personal statistics and Astral Selection.", inline: false },
+      { name: "🔮 ARCANE REALM", value: "Create a Wizard, prepare equipment, collect Familiars, enter PvE Trials and follow your Chronicle. Arcane progression is separate from community XP and ARK progression.", inline: false },
+      { name: "🪄 MERCHANT & CHRONICLES", value: "Find RuneBound calculators and approved pricing guides, plus the Realm Codex and community knowledge.", inline: false },
+      { name: "🎟️ EVENTS & RITUALS", value: "Browse giveaways, weekly hunts and community gatherings. Check each live post for its own entry, proof or RSVP instructions.", inline: false },
+      { name: "🏛️ COUNCIL", value: "**/council** is for authorized staff only. The Wanderer may also appear occasionally in channels selected by the Council.", inline: false }
     )
-    .setFooter({ text: "Wizards of Ark • Your journey is recorded in the Realm" });
-
-  const chambers = new EmbedBuilder()
-    .setColor(0x35105C)
-    .setTitle("📚 CHAMBERS, CALCULATORS & COMMUNITY FEATURES")
-    .setDescription("Open **/realm** and choose a chamber. Riddles and the trader registry are accessed through their public posts or channels.")
-    .addFields(
-      { name: "🔮 ARCANE REALM — WIZARD ADVENTURE", value: "Create a Wizard and choose a class. Your Hall shows level, XP, HP, Mana and Sigils. The Armory equips armor, focuses, spells and relics; the Grand Sigil Exchange offers spells, armor, focuses, relics, potions and cosmetics. Fight turn-based PvE creatures using attacks, defense, focus, class specials, spells, potions and relics. The five-chapter Chronicle saves story progress. Collect, equip, rename and train Familiars for passive battle perks. Rankings and the Arcane Codex cover classes, items, enemies and rules. **This RPG progression is separate from community XP and ARK levels.**", inline: false },
-      { name: "🧮 RUNEBOUND — CREATURE CALCULATOR", value: "Check approved creature prices using the built-in stat and mutation calculator. High-mutation requests may require Council approval.", inline: false },
-      { name: "📖 RUNEBOUND — PRICING & REQUESTS", value: "View the full pricing guide and track your submitted pricing requests directly in the RuneBound panels.", inline: false },
-      { name: "🏪 RUNEBOUND — SHOP CALCULATOR", value: "Calculate minimum prices for approved shop items, gear, saddles, consumables and other trade categories.", inline: false },
-      { name: "🎟️ RITUAL CHAMBER — GIVEAWAYS", value: "See giveaways available to you and use the post controls to enter or leave. Role-restricted offerings are only visible to eligible members. Submit a giveaway for Council review, check **My Giveaways**, and track delivery or confirm a win in **My Winnings** when applicable.", inline: false },
-      { name: "🏆 EVENT HALL & 📜 HUNT BOARD", value: "Browse gatherings, check map/location and time, then RSVP or leave. Submit your own event for Council review and manage pending submissions. The Hunt Board lists weekly targets, required stats and bonus objectives; read the original bounty post for proof and turn-in rules.", inline: false },
-      { name: "🧩 ARCANE RIDDLES", value: "Use **Submit Answer** on a live riddle. If offered, **Seek a Hint** reveals your progressive clue. The first correct answer claims the posted Sigil reward; the solved post records the answer and hunt results.", inline: false },
-      { name: "🏅 LICENSED TRADER DIRECTORY", value: "Visit **#approved-traders** for the public registry. Licensed merchants are grouped by shop/tribe affiliation, with independent traders listed separately. The directory updates automatically when trader roles or member details change.", inline: false },
-      { name: "✨ THE MYSTIC WANDERER", value: "In selected **spontaneous channels**, the Wanderer may occasionally join the conversation with a bit of Realm humor or encouragement. For your own private Realm tools and controls, use **/realm**.", inline: false }
-    )
-    .setFooter({ text: "The Realm awaits • Open /realm to begin" });
-
-  return { embeds: [foundations, chambers], components: [] };
+    .setFooter({ text: "The Wizards of Ark  ✦  Your journey begins with /realm" });
+  return { embeds: [embed], components: [] };
 }
 
 export function registerMysticWandererHandlers(client: BotClient) {
