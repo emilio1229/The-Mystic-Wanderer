@@ -635,14 +635,14 @@ function realmCodexSection(section: string) {
   return { embeds: [new EmbedBuilder().setColor(0x542080).setTitle(item.title).setDescription(item.description)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("📚 Codex", `${REALM_PREFIX}:codex`), button("◀ Chronicles", `${REALM_PREFIX}:menu:chronicles`, ButtonStyle.Secondary))] };
 }
 
-function realmCategoryView(section: string) {
+export function buildRealmCategoryPanel(section: string) {
   const title = section === "journey" ? "🧭 MY WOA JOURNEY"
     : section === "legends" ? "🏆 HALL OF LEGENDS"
     : section === "merchant" ? "🪄 MERCHANT & TRADE"
     : section === "events" ? "🎟️ EVENTS & RITUALS"
     : "📚 CHRONICLES";
   const description = section === "journey"
-    ? "Your place in the Wizards of Ark community. Track your profile, experience, achievements and personal rewards."
+    ? "Your place in the Wizards of Ark community. Track your profile, experience, achievements and personal history."
     : section === "legends"
       ? "Discover the Realm's leading adventurers, community records and member profiles."
       : section === "merchant"
@@ -1061,7 +1061,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     } else { const draft = runeBoundDraft(interaction.guild!.id, interaction.user.id); draft.baseStats ??= [0,0,0,0,0,0]; draft.mutationStats ??= [0,0,0,0,0,0]; draft.otherFees ??= 0; draft.editorStage = "base"; draft.editorPage = 0; await interaction.update(runeBoundEditorView(interaction.guild!.id, interaction.user.id)); }
     return true;
   }
-  if (section.startsWith("menu:")) await interaction.update(realmCategoryView(section.slice("menu:".length)));
+  if (section.startsWith("menu:")) await interaction.update(buildRealmCategoryPanel(section.slice("menu:".length)));
   if (section === "home") await showHome(interaction as ButtonInteraction);
   else if (section === "community-raffle:create") await interaction.showModal(buildCommunityRaffleModal());
   else if (section === "community-raffle:mine") await showMyCommunityRaffles(interaction as ButtonInteraction);
