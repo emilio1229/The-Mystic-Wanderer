@@ -41,7 +41,7 @@ async function showAstralSelection(interaction: ButtonInteraction) {
   await interaction.update({
     embeds: [embed],
     components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder().setCustomId(ASTRAL_PANEL_ID + ":back").setLabel("◀ Back to Realm").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId(ASTRAL_PANEL_ID + ":back").setLabel("◀ My WoA Journey").setStyle(ButtonStyle.Secondary)
     )]
   });
 }
@@ -53,7 +53,7 @@ export async function handleAstralSelectionPanel(interaction: Interaction): Prom
     return true;
   }
   if (interaction.customId === ASTRAL_PANEL_ID + ":back") {
-    const panel = await buildRealmPanelWithAstralSelection(interaction.guildId ?? undefined, interaction.user.id);
+    const panel = { embeds: [new EmbedBuilder().setColor(0x542080).setTitle("🧭 MY WOA JOURNEY").setDescription("Your place in the Wizards of Ark community. Track your profile, experience and achievements.")], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setCustomId("woa:realm:community:profile").setLabel("👤 My Profile").setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId("woa:realm:community:stats").setLabel("📊 XP Statistics").setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId("woa:realm:community:achievements").setLabel("🏅 Achievements").setStyle(ButtonStyle.Secondary)), new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setCustomId(ASTRAL_PANEL_ID).setLabel("🌠 Astral Selection").setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId("woa:realm:home").setLabel("◀ Realm Portal").setStyle(ButtonStyle.Secondary))] };
     await interaction.update(panel);
     return true;
   }
