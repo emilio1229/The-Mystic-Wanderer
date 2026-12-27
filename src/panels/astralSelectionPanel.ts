@@ -1,6 +1,7 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, type ButtonInteraction, type Interaction } from "discord.js";
 import { buildRealmPanel, buildRealmCategoryPanel } from "./realmPanel.js";
 import {
+  countUnreadAstralSelectionNotifications,
   getAstralSelectionNotifications,
   markAstralSelectionNotificationsRead
 } from "../services/astralSelectionNotificationService.js";
@@ -8,7 +9,17 @@ import {
 const ASTRAL_PANEL_ID = "woa:realm:astral";
 
 export async function buildRealmPanelWithAstralSelection(guildId?: string, userId?: string) {
-  return buildRealmPanel(guildId, userId);
+  const panel = await buildRealmPanel(guildId, userId);
+  if (!guildId || !userId) return panel;
+  const unread = await countUnreadAstralSelectionNotifications(guildId, userId);
+  panel.embeds[0].addFields({
+    name: "🌠 ASTRAL SELECTION",
+    value: unread > 0
+      ? "You have **" + unread + " new** Astral Selection notification" + (unread === 1 ? "" : "s") + ". Open it inside My WoA Journey."
+      : "Your private Astral Selection history is available inside My WoA Journey.",
+    inline: false
+  });
+  return panel;
 }
 
 async function showAstralSelection(interaction: ButtonInteraction) {
