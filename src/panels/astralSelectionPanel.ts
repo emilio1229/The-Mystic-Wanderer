@@ -9,24 +9,7 @@ import {
 const ASTRAL_PANEL_ID = "woa:realm:astral";
 
 export async function buildRealmPanelWithAstralSelection(guildId?: string, userId?: string) {
-  const panel: any = await buildRealmPanel(guildId, userId);
-  if (!guildId || !userId) return panel;
-
-  const unread = await countUnreadAstralSelectionNotifications(guildId, userId);
-  panel.embeds[0].addFields({
-    name: "🌠 Astral Selection",
-    value: unread > 0
-      ? `A new selection awaits you. **${unread} unread** astral notification${unread === 1 ? "" : "s"}.`
-      : "Your astral history is ready whenever you wish to revisit it.",
-    inline: false
-  });
-  panel.components.unshift(new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(ASTRAL_PANEL_ID)
-      .setLabel(unread > 0 ? `🌠 Astral Selection • ${unread} New` : "🌠 Astral Selection")
-      .setStyle(unread > 0 ? ButtonStyle.Success : ButtonStyle.Secondary)
-  ));
-  return panel;
+  return buildRealmPanel(guildId, userId);
 }
 
 async function showAstralSelection(interaction: ButtonInteraction) {
