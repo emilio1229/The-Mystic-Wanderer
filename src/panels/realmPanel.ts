@@ -635,32 +635,84 @@ function realmCodexSection(section: string) {
   return { embeds: [new EmbedBuilder().setColor(0x542080).setTitle(item.title).setDescription(item.description)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button("📚 Codex", `${REALM_PREFIX}:codex`), button("◀ Realm", `${REALM_PREFIX}:home`, ButtonStyle.Secondary))] };
 }
 
+function realmCategoryView(section: string) {
+  const title = section === "journey" ? "🧭 MY WOA JOURNEY"
+    : section === "legends" ? "🏆 HALL OF LEGENDS"
+    : section === "merchant" ? "🪄 MERCHANT & TRADE"
+    : section === "events" ? "🎟️ EVENTS & RITUALS"
+    : "📚 CHRONICLES";
+  const description = section === "journey"
+    ? "Your place in the Wizards of Ark community. Track your profile, experience, achievements and personal rewards."
+    : section === "legends"
+      ? "Discover the Realm's leading adventurers, community records and member profiles."
+      : section === "merchant"
+        ? "Creature pricing, shop valuations and RuneBound trade references."
+        : section === "events"
+          ? "Explore community giveaways, weekly hunts and upcoming gatherings."
+          : "Guides and knowledge for the systems of the Wizards of Ark.";
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+  const add = (...items: ButtonBuilder[]) => rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(...items));
+  if (section === "journey") {
+    add(button("👤 My Profile", REALM_PREFIX + ":community:profile"),
+      button("📊 XP Statistics", REALM_PREFIX + ":community:stats"),
+      button("🏅 Achievements", REALM_PREFIX + ":community:achievements"));
+    add(button("🌠 Astral Selection", "woa:realm:astral"),
+      button("🎁 My Rewards", REALM_PREFIX + ":community:rewards", ButtonStyle.Secondary));
+  } else if (section === "legends") {
+    add(button("🏆 Leaderboards", REALM_PREFIX + ":community:leaderboard:lifetime"),
+      button("👑 Hall of Legends", REALM_PREFIX + ":community:hall"));
+    add(button("🔎 Browse Members", REALM_PREFIX + ":community:browse"));
+  } else if (section === "merchant") {
+    add(button("🧮 Creature Calculator", REALM_PREFIX + ":runebound:start"),
+      button("📖 Pricing Rates", REALM_PREFIX + ":runebound:rates", ButtonStyle.Secondary));
+    add(button("📚 Full Pricing Guide", REALM_PREFIX + ":runebound:guide", ButtonStyle.Secondary),
+      button("📋 My Pricing Requests", REALM_PREFIX + ":runebound:requests", ButtonStyle.Secondary));
+    add(button("🏪 Full Shop Calculator", REALM_PREFIX + ":runebound:shop"));
+  } else if (section === "events") {
+    add(button("🎟️ Ritual Chamber", REALM_PREFIX + ":raffles"),
+      button("📜 Hunt Board", REALM_PREFIX + ":bounties"),
+      button("🏆 Event Hall", REALM_PREFIX + ":events"));
+  } else if (section === "chronicles") {
+    add(button("📚 Field Codex", REALM_PREFIX + ":codex"));
+  }
+  add(button("◀ Realm Portal", REALM_PREFIX + ":home", ButtonStyle.Secondary));
+  return {
+    embeds: [new EmbedBuilder().setColor(0x542080)
+      .setAuthor({ name: "✦ WIZARDS OF ARK  /  REALM PORTAL" })
+      .setTitle(title)
+      .setDescription(description)
+      .setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  CHOOSE YOUR PATH" })],
+    components: rows
+  };
+}
+
 export async function buildRealmPanel(guildId?: string, userId?: string) {
-  const progressSummary = guildId && userId ? await buildCommunityProgressHomeSummary(guildId, userId) : null;
-  const activeBounties = guildId ? await bountyStore.getActive(guildId) : [];
-  const bountySummary = activeBounties.length
-    ? activeBounties.slice(0, 3).map((bounty, index) => "**" + (index + 1) + ". " + bounty.dinos.join(", ") + "**\n⌁ " + bounty.stats.join(", ") + " • Target range 40–50").join("\n\n")
-    : "*The hunt board is quiet. Watch for the next Council inscription.*";
   const portal = new EmbedBuilder()
     .setColor(0x35105C)
     .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  THE REALM PORTAL" })
     .setTitle("🌌 THE WIZARDS OF ARK")
-    .setDescription("*Beyond the veil lies a realm of fellowship, discovery and arcane wonder.*\n\nWelcome to the **Realm Portal** — your gateway to the community's gatherings, challenges, knowledge and the Arcane Realm. Choose a chamber below and begin your journey.")
+    .setDescription("*Beyond the veil lies a realm of fellowship, discovery and arcane wonder.*\n\nWelcome to the **Realm Portal**. Choose a chamber to continue your WoA journey.")
     .setImage("https://raw.githubusercontent.com/emilio1229/The-Mystic-Wanderer/main/assets/Arcane%20Realm%20Panel.png")
     .addFields(
-      ...(progressSummary ? [{ name: "✦ YOUR WOA COMMUNITY PROGRESS", value: progressSummary, inline: false }] : []),
-      { name: "✧ THE ARCANE REALM", value: "Create your Wizard, master spells, gather relics and test your strength in the Trials.", inline: false },
-      { name: "🎟️ THE RITUAL CHAMBER", value: "Discover active community giveaways and claim your chance at the offering.", inline: true },
-      { name: "📜 THE HUNT BOARD", value: bountySummary, inline: true },
-      { name: "🏆 THE EVENT HALL", value: "Find upcoming gatherings, meet fellow survivors and mark your attendance.", inline: true },
-      { name: "📚 THE FIELD CODEX", value: "Learn how each chamber works and uncover the rules of the Realm.", inline: true },
-      { name: "🪄 RUNEBUND MERCHANT", value: "Price crafted goods with the Realm's merchant tools.", inline: true }
-    ).setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  CHOOSE YOUR CHAMBER" });
+      { name: "🧭 MY WOA JOURNEY", value: "Your community profile, XP, achievements and rewards.", inline: true },
+      { name: "🔮 ARCANE REALM", value: "Your Wizard, PvE Trials, Familiars and Chronicle.", inline: true },
+      { name: "🪄 MERCHANT & TRADE", value: "RuneBound calculators, pricing guides and shop tools.", inline: true },
+      { name: "🏆 HALL OF LEGENDS", value: "Rankings, champions and community records.", inline: true },
+      { name: "📚 CHRONICLES", value: "Guides and knowledge of the WoA systems.", inline: true },
+      { name: "🎟️ EVENTS & RITUALS", value: "Giveaways, weekly hunts and community gatherings.", inline: true }
+    )
+    .setFooter({ text: "WIZARDS, WARLOCKS & WITCHES  ✦  CHOOSE YOUR CHAMBER" });
   return { embeds: [portal], components: [
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("✨ Arcane Realm Minigame", "woa:arcane:open"), button("🎟️ Ritual Chamber", `${REALM_PREFIX}:raffles`), button("📜 Hunt Board", `${REALM_PREFIX}:bounties`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏆 Event Hall", `${REALM_PREFIX}:events`), button("📚 Field Codex", `${REALM_PREFIX}:codex`), button("🪄 RuneBound Merchant", `${REALM_PREFIX}:runebound`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("👤 My WoA Profile", `${REALM_PREFIX}:community:profile`), button("🏆 Leaderboards", `${REALM_PREFIX}:community:leaderboard:lifetime`), button("📊 XP Statistics", `${REALM_PREFIX}:community:stats`)),
-    new ActionRowBuilder<ButtonBuilder>().addComponents(button("🏅 Achievements", `${REALM_PREFIX}:community:achievements`), button("👑 Hall of Legends", `${REALM_PREFIX}:community:hall`), button("🔎 Browse Members", `${REALM_PREFIX}:community:browse`))
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🧭 My WoA Journey", REALM_PREFIX + ":menu:journey"),
+      button("🔮 Arcane Realm", "woa:arcane:open"),
+      button("🪄 Merchant", REALM_PREFIX + ":menu:merchant")
+    ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      button("🏆 Hall of Legends", REALM_PREFIX + ":menu:legends"),
+      button("📚 Chronicles", REALM_PREFIX + ":menu:chronicles"),
+      button("🎟️ Events & Raffles", REALM_PREFIX + ":menu:events")
+    )
   ] };
 }
 
@@ -1014,6 +1066,7 @@ export async function handleRealmPanel(interaction: Interaction): Promise<boolea
     } else { const draft = runeBoundDraft(interaction.guild!.id, interaction.user.id); draft.baseStats ??= [0,0,0,0,0,0]; draft.mutationStats ??= [0,0,0,0,0,0]; draft.otherFees ??= 0; draft.editorStage = "base"; draft.editorPage = 0; await interaction.update(runeBoundEditorView(interaction.guild!.id, interaction.user.id)); }
     return true;
   }
+  if (section.startsWith("menu:")) await interaction.update(realmCategoryView(section.slice("menu:".length)));
   if (section === "home") await showHome(interaction as ButtonInteraction);
   else if (section === "community-raffle:create") await interaction.showModal(buildCommunityRaffleModal());
   else if (section === "community-raffle:mine") await showMyCommunityRaffles(interaction as ButtonInteraction);
