@@ -23,7 +23,7 @@ function hall(c:any,b:number){
   const spells=c.equippedSpellIds.map((x:string)=>getItem(x)?.name||x).join(" • ")||"None equipped";
   const relics=c.relicIds.map((x:string)=>getItem(x)?.name||x).join(" • ")||"None equipped";
   const cosmetics=c.cosmetics.map((x:string)=>getItem(x)?.name||x).join(" • ")||"None";
-  const progress=new EmbedBuilder().setColor(WOA_VIOLET)
+  const embed=arcaneFooter(new EmbedBuilder().setColor(WOA_VIOLET)
     .setAuthor({name:"✦ WIZARDS, WARLOCKS & WITCHES  /  THE ARCANE REALM"})
     .setTitle("🌌 THE ARCANE HALL")
     .setDescription("*The veil parts. The Hall remembers every Wizard who enters.*\n\n**"+c.name+"** • "+cl.emoji+" **"+cl.name+"**\n"+cl.role+"\n✧ **Level "+c.level+"**  •  XP **"+c.xp+"/"+c.level*100+"**\n❤️ "+c.hp+" HP  •  🔮 "+c.mana+" Mana  •  💠 "+b+" Sigils")
@@ -31,19 +31,13 @@ function hall(c:any,b:number){
       {name:"🛡️ WARDROBE",value:armor,inline:true},
       {name:"🪄 ARCANE FOCUS",value:focus,inline:true},
       {name:"✨ PREPARED SPELLS",value:spells,inline:false},
-      {name:"🔶 BOUND RELICS",value:relics,inline:false},
-      {name:"🎭 ILLUSIONS",value:cosmetics,inline:false}
-    ).setFooter({text:"YOUR LEGEND IS STILL BEING WRITTEN  ✦  THE ARCANE REALM"});
-  const chambers=new EmbedBuilder().setColor(0x542080).setTitle("🗝️ CHOOSE YOUR NEXT CHAMBER")
-    .setDescription("*Train your craft, test your strength or seek knowledge. The Realm is yours to explore.*")
-    .addFields(
-      {name:"⚔️ THE TRIALS",value:"Face creatures of the Arcane Realm, earn XP and Sigils, and advance your Chronicle.",inline:true},
-      {name:"🔮 GRAND SIGIL EXCHANGE",value:"Trade Sigils for spells, armor, focuses, relics and rare cosmetics.",inline:true}
-    );
-  return {embeds:[arcaneFooter(progress),chambers],components:[
-    row(btn("🧙 Wizard",ARCANE_PREFIX+":profile"),btn("🛡️ Armory",ARCANE_PREFIX+":equip"),btn("🔮 Grand Sigil Exchange",ARCANE_PREFIX+":shop")),
-    row(btn("⚔️ Trials",ARCANE_PREFIX+":battle"),btn("🏆 Rankings",ARCANE_PREFIX+":rankings")),
-    row(btn("📖 Chronicle",ARCANE_PREFIX+":story"),btn("🐾 Familiars",ARCANE_PREFIX+":familiars"),btn("📚 Codex",ARCANE_PREFIX+":codex"),btn("◀ Realm","woa:realm:home",ButtonStyle.Secondary))
+      {name:"🔶 BOUND RELICS",value:relics,inline:true},
+      {name:"🎭 ILLUSIONS",value:cosmetics,inline:true},
+      {name:"⚔️ THE TRIALS",value:"Face PvE creatures, earn XP and Sigils, and advance your Chronicle.",inline:false}
+    ));
+  return {embeds:[embed],components:[
+    row(btn("🧙 Wizard",ARCANE_PREFIX+":profile"),btn("🛡️ Armory",ARCANE_PREFIX+":equip"),btn("🔮 Sigil Exchange",ARCANE_PREFIX+":shop"),btn("⚔️ Trials",ARCANE_PREFIX+":battle")),
+    row(btn("🐾 Familiars",ARCANE_PREFIX+":familiars"),btn("📖 Chronicle",ARCANE_PREFIX+":story"),btn("🏆 Rankings",ARCANE_PREFIX+":rankings"),btn("📚 Codex",ARCANE_PREFIX+":codex"),btn("◀ Realm","woa:realm:home",ButtonStyle.Secondary))
   ]};
 }
 async function profile(i:ButtonInteraction){const c=await arcaneStore.get(i.guildId!,i.user.id);if(!c){await respondUpdate(i,createView());return;}const cl=getClass(c.classId)!,sigils=await sigilStore.getBalance(i.guildId!,i.user.id);await respondUpdate(i,{embeds:[arcaneFooter(new EmbedBuilder().setColor(WOA_VIOLET).setAuthor({name:"✦ WIZARDS OF ARK  /  CHARACTER GRIMOIRE"}).setTitle("🧙 "+c.name)).setDescription(cl.emoji+" **"+cl.name+"** • "+cl.role+"\nLevel **"+c.level+"** • XP "+c.xp+"/"+c.level*100+"\n❤️ "+c.hp+" HP • 🔮 "+c.mana+" Mana • 💠 "+sigils+" Sigils").addFields({name:"🛡️ Armor",value:getItem(c.armorId)?.name||"None",inline:true},{name:"🪄 Focus",value:getItem(c.focusId)?.name||"None",inline:true},{name:"🔮 Relics",value:c.relicIds.map(x=>getItem(x)?.name).join(", ")||"None",inline:false},{name:"✨ Spellbook",value:c.equippedSpellIds.map(x=>getItem(x)?.name).join(", ")||"None",inline:false},{name:"🎭 Illusionist",value:c.cosmetics.map(x=>getItem(x)?.name).join(", ")||"None",inline:false},{name:"🌟 Special Move",value:"**"+cl.special.name+"** — "+cl.special.description,inline:false})],components:[row(btn("🔮 Grand Sigil Exchange",ARCANE_PREFIX+":shop"),btn("⚙️ Equip",ARCANE_PREFIX+":equip"),btn("◀ Hall",ARCANE_PREFIX+":open",ButtonStyle.Secondary))]});}
