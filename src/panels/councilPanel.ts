@@ -44,6 +44,7 @@ import { countPendingCommunityRaffles, listPendingCommunityRaffles, getCommunity
 import { countPendingRuneBoundApprovals, listPendingRuneBoundApprovals, getRuneBoundApproval, approveRuneBoundMutation, rejectRuneBoundMutation } from "../services/runeBoundApprovalService.js";
 import { getLicensedTraderDirectoryHistory, getLicensedTraderDirectoryOverview, getLicensedTraderDirectoryState, refreshLicensedTraderDirectoryCount, setLicensedTraderDirectoryAutoSync, setLicensedTraderAffiliation, syncLicensedTraderDirectory } from "../services/licensedTraderDirectoryService.js";
 import { handleMysticWandererCouncilPanel } from "./mysticWandererCouncilPanel.js";
+import { handleCommunityProgressAdminInteraction } from "./communityProgressAdminPanel.js";
 
 export const COUNCIL_PREFIX = "woa:council";
 const BOUNTY_STATS = ["Health", "Stamina", "Oxygen", "Food", "Weight", "Melee"] as const;
@@ -99,7 +100,8 @@ function councilCategoryView(section: string) {
       description: "Oversee the WoA community, review activity and manage server-level controls.",
       actions: [
         ["📊 Statistics", "statistics"], ["⚙️ Configuration", "configuration"],
-        ["🛡️ Admin Access", "admin-access"], ["🧹 Channel Cleanup", "cleanup"]
+        ["🛡️ Admin Access", "admin-access"], ["🧹 Channel Cleanup", "cleanup"],
+        ["🔎 Player Progression Lookup", "community-progress:search"]
       ]
     },
     community: {
@@ -230,6 +232,7 @@ export async function handleCouncilPanel(interaction: Interaction) {
   const supported = interaction.isButton() || interaction.isUserSelectMenu() || interaction.isRoleSelectMenu() || interaction.isStringSelectMenu() || interaction.isChannelSelectMenu() || interaction.isModalSubmit();
   if (!supported || !interaction.customId.startsWith(`${COUNCIL_PREFIX}:`)) return false;
   if (!isCouncilMember(interaction)) { await interaction.reply({ content: "⛔ Only the High Council may use this control.", flags: MessageFlags.Ephemeral }); return true; }
+  if (interaction.customId.startsWith(`${COUNCIL_PREFIX}:community-progress:`)) return handleCommunityProgressAdminInteraction(interaction);
   if (interaction.customId.startsWith(`${COUNCIL_PREFIX}:wanderer:`)) return handleMysticWandererCouncilPanel(interaction);
   if (interaction.customId.startsWith("woa:council:arcane:")) { await handleArcaneCouncilPanel(interaction); return true; }
   if (interaction.isModalSubmit()) { await handleCouncilModal(interaction); return true; }
@@ -249,6 +252,7 @@ export async function handleCouncilPanel(interaction: Interaction) {
   if (interaction.isChannelSelectMenu()) { await handleCouncilChannelSelect(interaction); return true; }
   if (interaction.isStringSelectMenu()) { await handleCouncilStringSelect(interaction); return true; }
   const section = interaction.customId.slice(`${COUNCIL_PREFIX}:`.length);
+  if (section === "community-progress:search") { await interaction.update((await import("./communityProgressAdminPanel.js")).buildCommunityProgressAdminEntry()); return true; }
   if (section.startsWith("menu:")) await interaction.update(councilCategoryView(section.slice("menu:".length)));
   if (section === "home") await interaction.update(await buildCouncilPanel(interaction.guildId ?? ""));
   else if (section === "notifications") await showCouncilNotifications(interaction);
