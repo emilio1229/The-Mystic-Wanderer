@@ -74,7 +74,6 @@ async function profileView(guildId: string, userId: string, viewerId: string) {
       button("🏅 Achievements", "achievements")
     ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(
-      button("👤 Browse Members", "browse"),
       ...(isSelf ? [button("🏷️ Display Title", "titles")] : [button("My Profile", "profile")]),
       button("◀ My WoA Journey", HOME)
     )
@@ -106,7 +105,7 @@ async function leaderboardView(guildId: string, period: "lifetime" | "month" | "
         button("Monthly", "leaderboard:month", period === "month" ? ButtonStyle.Primary : ButtonStyle.Secondary),
         button("Weekly", "leaderboard:week", period === "week" ? ButtonStyle.Primary : ButtonStyle.Secondary)
       ),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button("👤 View Member Profile", "browse"), button("◀ My WoA Journey", HOME))
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My WoA Journey", HOME))
     ]
   };
 }
@@ -189,19 +188,6 @@ async function titleSelectionView(guildId: string, userId: string) {
   };
 }
 
-function browseView() {
-  const select = new UserSelectMenuBuilder().setCustomId(PREFIX + ":member-select")
-    .setPlaceholder("Choose a WoA member to view their public profile")
-    .setMinValues(1).setMaxValues(1);
-  return {
-    embeds: [new EmbedBuilder().setColor(PURPLE).setTitle("👤 BROWSE WOA PROFILES")
-      .setDescription("Choose a member to view their public WoA Profile, progression tier, lifetime XP, monthly activity and achievements.")],
-    components: [
-      new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(select),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My WoA Journey", HOME))
-    ]
-  };
-}
 
 export async function handleCommunityProgressInteraction(interaction: Interaction) {
   if (!interaction.isMessageComponent() || !interaction.customId.startsWith(PREFIX + ":")) return false;
@@ -216,13 +202,8 @@ export async function handleCommunityProgressInteraction(interaction: Interactio
     if (!saved) return true;
     return true;
   }
-  if (interaction.isUserSelectMenu() && action === "member-select") {
-    await interaction.update(await profileView(interaction.guildId, interaction.values[0], interaction.user.id));
-    return true;
-  }
   if (!interaction.isButton()) return true;
   if (action === "profile") await interaction.update(await profileView(interaction.guildId, interaction.user.id, interaction.user.id));
-  else if (action === "browse") await interaction.update(browseView());
   else if (action === "titles") await interaction.update(await titleSelectionView(interaction.guildId, interaction.user.id));
   else if (action === "stats") await interaction.update(await statisticsView(interaction.guildId, interaction.user.id));
   else if (action === "achievements") await interaction.update(await achievementsView(interaction.guildId, interaction.user.id));
