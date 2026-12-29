@@ -16,6 +16,7 @@ function button(label: string, action: string, style = ButtonStyle.Secondary) {
   return new ButtonBuilder().setCustomId(PREFIX + ":" + action).setLabel(label).setStyle(style);
 }
 function xp(value: number | bigint) { return Number(value).toLocaleString("en-US") + " XP"; }
+function realmBackButton() { return new ButtonBuilder().setCustomId("woa:council:menu:realm").setLabel("◀ Realm Management").setStyle(ButtonStyle.Secondary); }
 
 function searchView() {
   const select = new UserSelectMenuBuilder()
@@ -31,7 +32,7 @@ function searchView() {
       .setFooter({ text: "THE HIGH COUNCIL  ✦  PLAYER RECORDS ARE STAFF-ONLY" })],
     components: [
       new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(select),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ Realm Management", "back"))
+      new ActionRowBuilder<ButtonBuilder>().addComponents(realmBackButton())
     ]
   };
 }
@@ -63,7 +64,7 @@ async function memberView(guildId: string, userId: string) {
     embeds: [embed],
     components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
       button("🔎 Search Another Player", "search", ButtonStyle.Primary),
-      button("◀ Realm Management", "back")
+      realmBackButton()
     )]
   };
 }
