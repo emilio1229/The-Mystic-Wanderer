@@ -180,7 +180,7 @@ async function titleSelectionView(guildId: string, userId: string) {
     })));
   return {
     embeds: [new EmbedBuilder().setColor(PURPLE).setTitle("🏷️ CHOOSE YOUR DISPLAY TITLE")
-      .setDescription("Your unlocked titles are collected here. Choose one to display on your public WoA Profile. Your progression tier and level remain unchanged.")],
+      .setDescription("Your unlocked titles are collected here. Choose one to display on your private WoA Journey. Your progression tier and level remain unchanged.")],
     components: [
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My Profile", "profile"))
