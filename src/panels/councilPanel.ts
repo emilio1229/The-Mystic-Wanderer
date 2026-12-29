@@ -252,7 +252,6 @@ export async function handleCouncilPanel(interaction: Interaction) {
   if (interaction.isChannelSelectMenu()) { await handleCouncilChannelSelect(interaction); return true; }
   if (interaction.isStringSelectMenu()) { await handleCouncilStringSelect(interaction); return true; }
   const section = interaction.customId.slice(`${COUNCIL_PREFIX}:`.length);
-  if (section === "community-progress:search") { await interaction.update((await import("./communityProgressAdminPanel.js")).buildCommunityProgressAdminEntry()); return true; }
   if (section.startsWith("menu:")) await interaction.update(councilCategoryView(section.slice("menu:".length)));
   if (section === "home") await interaction.update(await buildCouncilPanel(interaction.guildId ?? ""));
   else if (section === "notifications") await showCouncilNotifications(interaction);
