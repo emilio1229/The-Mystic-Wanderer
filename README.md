@@ -190,11 +190,15 @@ For local development:
 npm run dev
 ```
 
-Database sync:
+Database changes are applied through reviewed, additive migrations. The bot never changes the production schema during startup.
+
+For production, back up the database first, review the migration SQL, then run:
 
 ```bash
-npm run db:push
+npm run db:migrate:deploy
 ```
+
+For a disposable local development database only, `npm run db:push:dev` can synchronize the full schema. **Never point that command at production.**
 
 Deploy the registered slash commands:
 
@@ -208,7 +212,14 @@ The bot's normal administrative workflows remain panel-based after command deplo
 
 Configure the required Discord and PostgreSQL environment variables in the deployment environment.
 
-Never commit secrets, bot tokens, database credentials, or private keys to the repository.
+Never commit secrets, bot tokens, database credentials, or private keys to the repository. The tracked environment template is `.env.example`; local `.env` files are ignored.
+
+Voting webhook configuration (only enable after the additive migration is applied):
+
+- `WOA_VOTING_GUILD_ID` — exact Discord guild receiving vote XP; must be in `GUILD_IDS` or the configured `ALLOWED_GUILD_IDS`.
+- `ARKASA_SERVER_SLUG` — expected server slug; defaults to `thewizardsofark`.
+- `ARKASA_VOTE_API_KEY` — used only to resolve EOS IDs when the signed vote does not contain a Discord ID.
+- `ARKASA_VOTE_WEBHOOK_SECRET` — signing secret from ARK ASA Server Rankings.
 
 ---
 
