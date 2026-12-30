@@ -10,6 +10,7 @@ import { registerCommunityProgressHandlers } from "./events/communityProgress.js
 import { registerMysticWandererHandlers } from "./events/mysticWanderer.js";
 import { registerLicensedTraderDirectoryHandlers } from "./events/licensedTraderDirectory.js";
 import { syncAllLicensedTraderDirectories } from "./services/licensedTraderDirectoryService.js";
+import { startArkasaVotePolling } from "./services/arkasaVotePoller.js";
 import { enforceStartupGuildAllowlist, registerGuildCreateAccessControl } from "./events/guildAccessControl.js";
 import { registerInteractionCreateHandler } from "./events/interactionCreate.js";
 import { registerReadyHandler } from "./events/ready.js";
@@ -43,6 +44,7 @@ const commands = await loadCommandModules(commandsPath);
 const api = buildApiServer();
 
 let apiStarted = false;
+let stopArkasaVotePolling: (() => void) | null = null;
 let shuttingDown = false;
 
 for (const command of commands) {
@@ -83,6 +85,9 @@ async function shutdown(signal?: string) {
   shuttingDown = true;
   logInfo("Application shutdown started.", signal ? { signal } : undefined);
 
+  stopArkasaVotePolling?.();
+  stopArkasaVotePolling = null;
+
   if (apiStarted) {
     await api.close();
     apiStarted = false;
@@ -112,6 +117,7 @@ try {
   await reconcileDiscordToDatabase(client);
   await syncAllLicensedTraderDirectories(client.guilds.cache.values());
   await startApiServer();
+  stopArkasaVotePolling = startArkasaVotePolling();
 } catch (error) {
   logError("Application startup failed.", error);
   await shutdown();
