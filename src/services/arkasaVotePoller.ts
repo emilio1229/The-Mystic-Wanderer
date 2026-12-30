@@ -75,7 +75,7 @@ async function claimVote(voteId: string) {
     method: "POST"
   });
   const result = await response.json() as { success?: boolean; claimed?: number };
-  if (result.claimed !== 1 && result.claimed !== 2 && result.success !== true) {
+  if (result.claimed !== 1 && result.claimed !== 2) {
     throw new Error("ARK ASA did not confirm the vote claim for vote " + voteId);
   }
   await markArkasaVoteClaimed(voteId);
