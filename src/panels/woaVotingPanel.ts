@@ -1,6 +1,6 @@
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags,
-  ModalBuilder, TextInputBuilder, TextInputStyle, type Interaction
+  ModalBuilder, TextInputBuilder, TextInputStyle, type ButtonInteraction, type Interaction
 } from "discord.js";
 import { env } from "../config/env.js";
 import {
@@ -72,7 +72,7 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, notic
   };
 }
 
-async function checkTopGamesVote(interaction: Extract<Interaction, { isButton(): boolean }>) {
+async function checkTopGamesVote(interaction: ButtonInteraction) {
   const guildId = interaction.guildId!;
   const userId = interaction.user.id;
   const username = await getTopGamesUsername(guildId, userId);
