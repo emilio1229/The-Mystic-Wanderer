@@ -7,9 +7,14 @@ export async function recordArkasaVote(input: {
   guildId: string;
   voteId: string;
   discordUserId: string | null;
+  eosId?: string | null;
   votedAt: Date;
   verified?: boolean;
+  awardXp?: boolean;
+  providerClaimed?: boolean;
 }) {
+  const verified = input.verified === true;
+  const awardXp = verified && input.awardXp !== false && Boolean(input.discordUserId);
   try {
     await prisma.$transaction(async tx => {
       await tx.woAVote.create({
@@ -17,12 +22,14 @@ export async function recordArkasaVote(input: {
           externalVoteId: input.voteId,
           guildId: input.guildId,
           discordUserId: input.discordUserId,
+          eosId: input.eosId ?? null,
           votedAt: input.votedAt,
-          verified: input.verified !== false
+          verified,
+          providerClaimedAt: input.providerClaimed ? new Date() : null
         }
       });
 
-      if (!input.discordUserId || input.verified === false) return;
+      if (!awardXp || !input.discordUserId) return;
 
       const sourceKey = "vote:arkasa:" + input.voteId;
       await tx.woACommunityXpTransaction.create({
@@ -43,11 +50,9 @@ export async function recordArkasaVote(input: {
         update: { totalXp: { increment: BigInt(WOA_VOTE_XP) } }
       });
     });
-    return { recorded: true, xpAwarded: Boolean(input.discordUserId) && input.verified !== false ? WOA_VOTE_XP : 0 };
+    return { recorded: true, xpAwarded: awardXp ? WOA_VOTE_XP : 0 };
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
-      // Only the unique provider vote ID proves this is a harmless webhook retry.
-      // Any other uniqueness conflict must surface so we never hide an integrity error.
       const existingVote = await prisma.woAVote.findUnique({
         where: { externalVoteId: input.voteId },
         select: { id: true }
@@ -56,6 +61,28 @@ export async function recordArkasaVote(input: {
     }
     throw error;
   }
+}
+
+export async function getPendingArkasaVoteClaims(guildId: string, now = new Date()) {
+  const validSince = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+  return prisma.woAVote.findMany({
+    where: {
+      guildId,
+      verified: true,
+      discordUserId: { not: null },
+      providerClaimedAt: null,
+      votedAt: { gte: validSince }
+    },
+    orderBy: { votedAt: "asc" },
+    take: 100
+  });
+}
+
+export async function markArkasaVoteClaimed(voteId: string, claimedAt = new Date()) {
+  await prisma.woAVote.updateMany({
+    where: { externalVoteId: voteId, providerClaimedAt: null },
+    data: { providerClaimedAt: claimedAt }
+  });
 }
 
 export async function getWoAVoteSummary(guildId: string, userId: string) {
