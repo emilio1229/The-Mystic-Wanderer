@@ -222,7 +222,7 @@ Voting webhook configuration (only enable after the additive migration is applie
 - `ARKASA_VOTE_API_KEY` — used only to resolve EOS IDs when the signed vote does not contain a Discord ID.
 - `ARKASA_VOTE_WEBHOOK_SECRET` — signing secret from ARK ASA Server Rankings.
 
-The webhook accepts only signed events for the configured server. Votes with an explicit `verified: false` flag are recorded for audit but award no XP and do not count toward Top Voters. Votes without a linked Discord identity never award XP. A repeated provider vote ID is idempotent, so webhook retries cannot award XP twice.
+Before enabling the webhook, set the WoA listing to **Verified ranking** in the ARK ASA Server Rankings dashboard; that provider setting is what guarantees votes are game-verified (the webhook example does not include a `verified` field). The webhook accepts only signed events for the configured server. If the provider includes an explicit `verified: false` flag, the vote is recorded for audit but awards no XP and does not count toward Top Voters. Votes without a linked Discord identity never award XP. A repeated provider vote ID is idempotent, so webhook retries cannot award XP twice.
 
 ---
 
