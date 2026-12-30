@@ -1,0 +1,101 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import type { FastifyInstance } from "fastify";
+import { env } from "../config/env.js";
+import { recordArkasaVote } from "../services/woaVotingService.js";
+import { logError } from "../utils/logger.js";
+
+type ArkasaVotePayload = {
+  event?: string;
+  vote?: {
+    id?: number | string;
+    playername?: string | null;
+    eos_id?: string | null;
+    discord_id?: string | null;
+    voted_at?: number;
+    verified?: boolean;
+  };
+};
+
+async function resolveDiscordId(eosId: string | null, directDiscordId: string | null) {
+  if (directDiscordId) return directDiscordId;
+  if (!eosId || !env.arkasaVoteApiKey) return null;
+  try {
+    const response = await fetch("https://arkasaserver.com/v1/players/eos/" + encodeURIComponent(eosId), {
+      headers: { Authorization: "Bearer " + env.arkasaVoteApiKey },
+      signal: AbortSignal.timeout(2500)
+    });
+    if (!response.ok) return null;
+    const data = await response.json() as { player?: { discord_id?: string } };
+    return data.player?.discord_id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function registerArkasaVoteWebhook(app: FastifyInstance) {
+  app.addContentTypeParser("application/json", { parseAs: "buffer" }, (_request, body, done) => {
+    done(null, body);
+  });
+
+  app.post("/webhooks/arkasa/vote", async (request, reply) => {
+    if (!env.arkasaVoteWebhookSecret) {
+      return reply.code(503).send({ error: "Voting webhook is not configured" });
+    }
+    if (!Buffer.isBuffer(request.body)) {
+      return reply.code(400).send({ error: "Expected raw JSON body" });
+    }
+
+    const timestamp = request.headers["x-vote-timestamp"];
+    const signature = request.headers["x-vote-signature"];
+    if (typeof timestamp !== "string" || typeof signature !== "string" || !/^\d{10}$/.test(timestamp)) {
+      return reply.code(401).send({ error: "Invalid signature headers" });
+    }
+    const timestampSeconds = Number(timestamp);
+    if (!Number.isSafeInteger(timestampSeconds) || Math.abs(Date.now() / 1000 - timestampSeconds) > 300) {
+      return reply.code(401).send({ error: "Expired webhook timestamp" });
+    }
+
+    const expected = "sha256=" + createHmac("sha256", env.arkasaVoteWebhookSecret)
+      .update(timestamp + "." + request.body.toString("utf8"))
+      .digest("hex");
+    const expectedBuffer = Buffer.from(expected);
+    const providedBuffer = Buffer.from(signature);
+    if (expectedBuffer.length !== providedBuffer.length || !timingSafeEqual(expectedBuffer, providedBuffer)) {
+      return reply.code(401).send({ error: "Invalid webhook signature" });
+    }
+
+    let payload: ArkasaVotePayload;
+    try {
+      payload = JSON.parse(request.body.toString("utf8")) as ArkasaVotePayload;
+    } catch {
+      return reply.code(400).send({ error: "Invalid JSON payload" });
+    }
+
+    if (payload.event === "test") return reply.code(200).send({ ok: true, test: true });
+    if (payload.event !== "vote") return reply.code(200).send({ ok: true, ignored: true });
+    const vote = payload.vote;
+    if (!vote || vote.id === undefined || !Number.isFinite(Number(vote.voted_at)) || (vote.verified === false)) {
+      return reply.code(400).send({ error: "Invalid vote payload" });
+    }
+    const guildId = env.allowedGuildIds[0] ?? env.guildIds[0];
+    if (!guildId) return reply.code(503).send({ error: "No WoA guild is configured" });
+
+    const eosId = typeof vote.eos_id === "string" ? vote.eos_id : null;
+    const directDiscordId = typeof vote.discord_id === "string" ? vote.discord_id : null;
+    const discordUserId = await resolveDiscordId(eosId, directDiscordId);
+    try {
+      const result = await recordArkasaVote({
+        guildId,
+        voteId: String(vote.id),
+        discordUserId,
+        eosId,
+        playerName: typeof vote.playername === "string" ? vote.playername : null,
+        votedAt: new Date(Number(vote.voted_at) * 1000)
+      });
+      return reply.code(200).send({ ok: true, duplicate: !result.recorded, xpAwarded: result.xpAwarded });
+    } catch (error) {
+      logError("ARK ASA vote webhook processing failed.", error);
+      return reply.code(500).send({ error: "Vote processing failed" });
+    }
+  });
+}
