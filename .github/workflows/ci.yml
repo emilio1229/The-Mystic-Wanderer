@@ -49,6 +49,6 @@ jobs:
       - name: Build TypeScript and Prisma client
         run: npm run build
       - name: Run voting regression tests
-        run: node --test test/arkasaWebhook.test.mjs test/woaVotingWeek.test.mjs
+        run: node --test test/arkasaWebhook.test.mjs test/woaVotingWeek.test.mjs test/woaVotingService.test.mjs
       - name: Run full test suite
         run: node --test test/*.test.mjs
