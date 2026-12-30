@@ -2,7 +2,6 @@ import { timingSafeEqual } from "node:crypto";
 import Fastify from "fastify";
 import { env } from "../config/env.js";
 import { discordDirectoryService } from "../services/discordDirectoryService.js";
-import { registerArkasaVoteWebhook } from "./arkasaVoteWebhook.js";
 
 interface DiscordDirectoryQuery {
   guildId?: string;
@@ -25,7 +24,6 @@ function isValidApiKey(candidate: string): boolean {
 
 export function buildApiServer() {
   const app = Fastify({ logger: false });
-  registerArkasaVoteWebhook(app);
 
   app.get("/health", async () => ({ ok: true }));
 
