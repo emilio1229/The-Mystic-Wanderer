@@ -129,7 +129,7 @@ test("a confirmed Top Games claim is counted separately and never awards XP", { 
     const pending = await createPendingTopGamesVote(guildId, discordUserId, username);
     const beforeClaim = await getWoAVoteSummary(guildId, discordUserId);
     assert.equal(beforeClaim.topGamesLifetime, 0);
-    assert.equal(beforeClaim.arkasaLifetime, 0);
+    assert.equal(beforeClaim.lifetime, 0);
 
     await markTopGamesVoteClaimed(pending.externalVoteId);
     const [summary, xpCount, storedVote] = await Promise.all([
@@ -139,7 +139,7 @@ test("a confirmed Top Games claim is counted separately and never awards XP", { 
     ]);
 
     assert.equal(summary.topGamesLifetime, 1);
-    assert.equal(summary.arkasaLifetime, 0);
+    assert.equal(summary.lifetime, 0);
     assert.equal(summary.topGamesUsername, username);
     assert.ok(summary.topGamesNextAt instanceof Date);
     assert.equal(xpCount, 0);
