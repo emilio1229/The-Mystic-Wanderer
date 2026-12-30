@@ -222,6 +222,8 @@ Voting webhook configuration (only enable after the additive migration is applie
 - `ARKASA_VOTE_API_KEY` — used only to resolve EOS IDs when the signed vote does not contain a Discord ID.
 - `ARKASA_VOTE_WEBHOOK_SECRET` — signing secret from ARK ASA Server Rankings.
 
+The webhook accepts only signed events for the configured server. Votes with an explicit `verified: false` flag are recorded for audit but award no XP and do not count toward Top Voters. Votes without a linked Discord identity never award XP. A repeated provider vote ID is idempotent, so webhook retries cannot award XP twice.
+
 ---
 
 **The Wizards of Ark**  
@@ -235,7 +237,7 @@ Automatic riddles are off by default. Enable them with these environment setting
 - `RIDDLE_AUTO_ENABLED=true` — turns the scheduler on.
 - `RIDDLE_AUTO_CHANNEL_ID=<discord-channel-id>` — channel where automatic riddles are posted.
 - `RIDDLE_AUTO_INTERVAL_MINUTES=360` — minimum interval between scheduler checks; defaults to 6 hours and cannot be set below 15 minutes.
-- `RIDDLE_AUTO_REWARD_MIN=15` and `RIDDLE_AUTO_REWARD_MAX=35` — randomized Sigil reward range.
+- `RIDDLE_AUTO_REWARD_MIN=50` and `RIDDLE_AUTO_REWARD_MAX=100` — randomized Sigil reward range.
 
 The scheduler will not post while another riddle is active. It also keeps the existing shuffle/archive protection so recently used answers are avoided.
 
