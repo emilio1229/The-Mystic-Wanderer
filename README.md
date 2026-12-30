@@ -215,14 +215,13 @@ Configure the required Discord and PostgreSQL environment variables in the deplo
 
 Never commit secrets, bot tokens, database credentials, or private keys to the repository. The tracked environment template is `.env.example`; local `.env` files are ignored.
 
-Voting webhook configuration (only enable after the additive migration is applied):
+ARK ASA vote polling configuration (only enable after the additive migration is applied):
 
 - `WOA_VOTING_GUILD_ID` — exact Discord guild receiving vote XP; must be in `GUILD_IDS` or the configured `ALLOWED_GUILD_IDS`.
-- `ARKASA_SERVER_SLUG` — expected server slug; defaults to `thewizardsofark`.
-- `ARKASA_VOTE_API_KEY` — used only to resolve EOS IDs when the signed vote does not contain a Discord ID.
-- `ARKASA_VOTE_WEBHOOK_SECRET` — signing secret from ARK ASA Server Rankings.
+- `ARKASA_SERVER_SLUG` — WoA listing slug; defaults to `thewizardsofark`.
+- `ARKASA_VOTE_API_KEY` — private API key from the ARK ASA Server Rankings dashboard. The bot polls verified votes every 30 seconds and resolves linked EOS IDs to Discord accounts.
 
-Before enabling the webhook, set the WoA listing to **Verified ranking** in the ARK ASA Server Rankings dashboard; that provider setting is what guarantees votes are game-verified (the webhook example does not include a `verified` field). The webhook accepts only signed events for the configured server. If the provider includes an explicit `verified: false` flag, the vote is recorded for audit but awards no XP and does not count toward Top Voters. Votes without a linked Discord identity never award XP. A repeated provider vote ID is idempotent, so webhook retries cannot award XP twice.
+The poller stores its `last_id` cursor in the existing PostgreSQL database, records provider vote IDs idempotently, and awards **10 Community XP** only when a vote is verified, unclaimed, within the provider's two-hour reward window, and linked to a Discord account. It claims the provider vote only after the XP transaction commits; failed provider claims are retried without awarding XP twice. Votes without a verified Discord identity never receive XP. No inbound webhook, webhook secret, public webhook route, or extra database is required. Top Games remains a voting link only until it can provide a reliable player identity.
 
 ---
 
