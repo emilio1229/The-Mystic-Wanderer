@@ -140,3 +140,21 @@ test("the webhook enforces a small request body limit", async () => {
     assert.equal(response.statusCode, 413);
   });
 });
+
+test("the webhook rejects malformed provider vote IDs and non-boolean verification flags", async () => {
+  await withWebhook(async app => {
+    for (const vote of [
+      { id: 42.5, discord_id: "123456789012345678", voted_at: Math.floor(Date.now() / 1000) },
+      { id: 42, discord_id: "123456789012345678", voted_at: Math.floor(Date.now() / 1000), verified: "false" }
+    ]) {
+      const body = JSON.stringify({ event: "vote", server: { slug: "thewizardsofark" }, vote });
+      const response = await app.inject({
+        method: "POST",
+        url: "/webhooks/arkasa/vote",
+        headers: { "content-type": "application/json", ...signedHeaders(body) },
+        payload: Buffer.from(body)
+      });
+      assert.equal(response.statusCode, 400);
+    }
+  });
+});
