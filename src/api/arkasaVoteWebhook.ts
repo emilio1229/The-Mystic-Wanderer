@@ -24,7 +24,8 @@ async function resolveDiscordId(eosId: string | null, directDiscordId: string | 
       headers: { Authorization: "Bearer " + env.arkasaVoteApiKey },
       signal: AbortSignal.timeout(2500)
     });
-    if (!response.ok) return null;
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("ARK ASA player lookup returned HTTP " + response.status);
     const data = await response.json() as { success?: boolean; linked?: boolean; player?: { discord_id?: string } };
     if (data.success !== true || data.linked !== true) return null;
     const discordId = data.player?.discord_id;
@@ -85,14 +86,16 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
         !Number.isSafeInteger(vote.voted_at) || vote.voted_at <= 0) {
       return reply.code(400).send({ error: "Invalid vote payload" });
     }
-    if (vote.verified === false) return reply.code(200).send({ ok: true, ignored: true, reason: "unverified vote" });
+    const eosId = typeof vote.eos_id === "string" && /^[0-9a-f]{32}$/.test(vote.eos_id) ? vote.eos_id : null;
+    const directDiscordId = typeof vote.discord_id === "string" && /^\d{17,20}$/.test(vote.discord_id) ? vote.discord_id : null;
+    if (vote.verified === false || (!eosId && !directDiscordId)) {
+      return reply.code(200).send({ ok: true, ignored: true, reason: "vote is not verifiably linked" });
+    }
     const guildId = env.allowedGuildIds[0] ?? env.guildIds[0];
     if (!guildId) return reply.code(503).send({ error: "No WoA guild is configured" });
 
-    const eosId = typeof vote.eos_id === "string" ? vote.eos_id : null;
-    const directDiscordId = typeof vote.discord_id === "string" && /^\d{17,20}$/.test(vote.discord_id) ? vote.discord_id : null;
-    const discordUserId = await resolveDiscordId(eosId, directDiscordId);
     try {
+      const discordUserId = await resolveDiscordId(eosId, directDiscordId);
       const result = await recordArkasaVote({
         guildId,
         voteId: String(vote.id),
