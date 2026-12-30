@@ -1,29 +1,28 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, type ButtonInteraction, type Interaction } from "discord.js";
-import { getWoAVoteSummary, getWoAWeeklyVoterLeaderboard, WOA_VOTE_XP } from "../services/woaVotingService.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, type Interaction } from "discord.js";
+import { getWoAVoteSummary, WOA_VOTE_XP } from "../services/woaVotingService.js";
 
 const PANEL_ID = "woa:realm:voting";
 const TOP_GAMES_URL = "https://top-games.net/arksa/thewizardsofark";
 const ARKASA_URL = "https://arkasaserver.com/server/thewizardsofark";
 
 export async function buildWoAVotingPanel(guildId: string, userId: string) {
-  const [summary, leaders] = await Promise.all([
-    getWoAVoteSummary(guildId, userId),
-    getWoAWeeklyVoterLeaderboard(guildId, 10)
-  ]);
-  const currentRank = leaders.findIndex(entry => entry.userId === userId);
-  const leaderboard = leaders.length
-    ? leaders.map((entry, index) => {
-        const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : "**" + (index + 1) + ".**";
-        return medal + " **" + entry.name + "** — " + entry.votes + " vote" + (entry.votes === 1 ? "" : "s");
-      }).join("\n")
-    : "No verified votes have been recorded this week. Be the first to support WoA!";
+  const summary = await getWoAVoteSummary(guildId, userId);
   const embed = new EmbedBuilder()
     .setColor(0x542080)
     .setAuthor({ name: "✦ WIZARDS OF ARK  /  COMMUNITY SUPPORT" })
-    .setTitle("🗳️ WEEKLY VOTER CHALLENGE")
-    .setDescription("Every vote helps WoA grow. Earn **" + WOA_VOTE_XP + " Community XP** for each verified ARK ASA Rankings vote, and climb the weekly rankings.\n\n**Your support**\n✦ Lifetime verified votes: **" + summary.lifetime + "**\n📅 This week: **" + summary.weekly + "**\n🏆 Weekly position: **" + (currentRank >= 0 ? "#" + (currentRank + 1) : summary.weekly > 0 ? "Outside Top 10" : "Unranked") + "**\n\n**TOP 10 THIS WEEK**\n" + leaderboard)
-    .addFields({ name: "How it works", value: "Vote on either listing page. ARK ASA Server Rankings votes are tracked automatically when your Discord/player account is linked. Top Games is currently a direct voting link and is not included in verified totals." })
-    .setFooter({ text: "Weekly reset: Monday, Paris time • Any prizes are set by the WoA Council" });
+    .setTitle("🗳️ SUPPORT WIZARDS OF ARK")
+    .setDescription(
+      "Every vote helps WoA grow. Each verified ARK ASA Server Rankings vote earns **" + WOA_VOTE_XP + " Community XP**. That XP is added directly to your existing WoA Journey progression and counts toward the same Community Rankings as your other activities.\n\n" +
+      "**Your support**\n" +
+      "✦ Lifetime verified votes: **" + summary.lifetime + "**\n" +
+      "📅 Verified votes this UTC week: **" + summary.weekly + "**\n" +
+      "✧ Community XP earned from voting: **" + (summary.lifetime * WOA_VOTE_XP) + " XP**"
+    )
+    .addFields({
+      name: "How it works",
+      value: "Vote on either listing page. ARK ASA Server Rankings votes are tracked automatically when your Discord/player account is linked. Top Games is a direct voting link for now and does not award XP."
+    })
+    .setFooter({ text: "Weekly totals follow the WoA Community Rankings • Week starts Monday 00:00 UTC" });
   return {
     embeds: [embed],
     components: [
@@ -32,7 +31,7 @@ export async function buildWoAVotingPanel(guildId: string, userId: string) {
         new ButtonBuilder().setLabel("Vote on Top Games").setStyle(ButtonStyle.Link).setURL(TOP_GAMES_URL)
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder().setCustomId(PANEL_ID + ":refresh").setLabel("🔄 Refresh Rankings").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId(PANEL_ID + ":refresh").setLabel("🔄 Refresh").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("woa:realm:menu:journey").setLabel("◀ My WoA Journey").setStyle(ButtonStyle.Secondary)
       )
     ]
@@ -42,7 +41,7 @@ export async function buildWoAVotingPanel(guildId: string, userId: string) {
 export async function handleWoAVotingPanel(interaction: Interaction) {
   if (!interaction.isButton() || !interaction.customId.startsWith(PANEL_ID)) return false;
   if (!interaction.guildId) {
-    await interaction.reply({ content: "Open the WoA Voting Challenge inside the WoA server.", flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: "Open Support WoA inside the WoA server.", flags: MessageFlags.Ephemeral });
     return true;
   }
   await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id));
