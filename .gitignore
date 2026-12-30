@@ -1,4 +1,7 @@
 node_modules/
-/data/*.json
 dist/
 *.tsbuildinfo
+.env
+.env.*
+!.env.example
+/data/*.json
