@@ -1,10 +1,10 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model DiscordMember {
@@ -421,4 +421,26 @@ model MysticWandererSettings {
   recentMessages      String[] @default([])
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+}
+
+
+model WoAVote {
+  id                 String   @id @default(cuid())
+  externalVoteId     String   @unique
+  guildId            String
+  discordUserId      String?
+  eosId              String?
+  votedAt            DateTime
+  verified           Boolean  @default(true)
+  providerClaimedAt  DateTime?
+  createdAt          DateTime @default(now())
+  @@index([guildId, discordUserId, votedAt])
+  @@index([guildId, votedAt])
+  @@index([providerClaimedAt, votedAt])
+}
+
+model WoAVotingSyncState {
+  id          String   @id
+  lastVoteId  BigInt   @default(0)
+  updatedAt   DateTime @updatedAt
 }

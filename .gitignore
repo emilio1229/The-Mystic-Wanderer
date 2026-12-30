@@ -1,4 +1,8 @@
 node_modules/
-/data/*.json
 dist/
+src/generated/prisma/
 *.tsbuildinfo
+.env
+.env.*
+!.env.example
+/data/*.json

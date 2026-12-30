@@ -47,6 +47,15 @@ function parseClock(match: RegExpMatchArray | null, defaultTime: ClockTime): Clo
   return hour <= 23 && minute <= 59 ? { hour, minute } : null;
 }
 
+function hasExactLocalClock(date: DateTime, input: string, timezone: string): boolean {
+  const match = input.match(/(?:^|\s)(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*$/i);
+  if (!match) return true;
+  const expected = parseClock(match, { hour: 0, minute: 0 });
+  if (!expected) return false;
+  const roundTripped = DateTime.fromMillis(date.toMillis(), { zone: timezone });
+  return roundTripped.hour === expected.hour && roundTripped.minute === expected.minute;
+}
+
 function withTime(date: DateTime, time: ClockTime): number | null {
   const result = date.set({
     hour: time.hour,
@@ -67,22 +76,24 @@ function parseExplicitDate(input: string, timezone: string): number | null {
     const iso = hasExplicitOffset
       ? DateTime.fromISO(input, { setZone: true })
       : DateTime.fromISO(input, { zone: timezone, setZone: false });
-    if (!iso.isValid) return null;
-    if (!hasExplicitOffset) {
-      const match = input.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/);
-      if (match && (iso.year !== Number(match[1]) || iso.month !== Number(match[2]) || iso.day !== Number(match[3]) ||
-          (match[4] !== undefined && (iso.hour !== Number(match[4]) || iso.minute !== Number(match[5]) || iso.second !== Number(match[6] ?? 0))))) return null;
+    if (iso.isValid) {
+      if (!hasExplicitOffset) {
+        const match = input.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+        if (match && (iso.year !== Number(match[1]) || iso.month !== Number(match[2]) || iso.day !== Number(match[3]) ||
+            (match[4] !== undefined && (iso.hour !== Number(match[4]) || iso.minute !== Number(match[5]) || iso.second !== Number(match[6] ?? 0))))) return null;
+        if (!hasExactLocalClock(iso, input, timezone)) return null;
+      }
+      return iso.toMillis();
     }
-    return iso.toMillis();
   }
 
   // Common English month-name dates, e.g. "Oct 20 2026 5pm" or "October 20, 2026 at 17:00".
-  const cleaned = input.replace(/\b(\d{1,2})(st|nd|rd|th)\b/gi, "$1").replace(/\bat\b/gi, " ").replace(/,/g, " ").replace(/\s+/g, " ").trim();
-  const monthDate = DateTime.fromFormat(cleaned, "MMM d yyyy h:mm a", { zone: timezone, setZone: true })
-    .isValid
-    ? DateTime.fromFormat(cleaned, "MMM d yyyy h:mm a", { zone: timezone })
+  const cleaned = input.replace(/\b(\d{1,2})(st|nd|rd|th)\b/gi, "$1").replace(/\bat\b/gi, " ").replace(/(\d)(am|pm)\b/gi, "$1 $2").replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  const shortMonthDate = DateTime.fromFormat(cleaned, "MMM d yyyy h:mm a", { zone: timezone });
+  const monthDate = shortMonthDate.isValid
+    ? shortMonthDate
     : DateTime.fromFormat(cleaned, "MMMM d yyyy h:mm a", { zone: timezone });
-  if (monthDate.isValid) return monthDate.toMillis();
+  if (monthDate.isValid && hasExactLocalClock(monthDate, input, timezone)) return monthDate.toMillis();
 
   const formats = [
     "MMM d yyyy h a", "MMMM d yyyy h a", "MMM d yyyy H:mm", "MMMM d yyyy H:mm",
@@ -95,8 +106,8 @@ function parseExplicitDate(input: string, timezone: string): number | null {
     "MMMM d h:mm a", "MMMM d h a", "MMMM d H:mm", "MMMM d"
   ];
   for (const format of formats) {
-    const parsed = DateTime.fromFormat(cleaned, format, { zone: timezone, setZone: true, locale: "en-US" });
-    if (parsed.isValid) return parsed.toMillis();
+    const parsed = DateTime.fromFormat(cleaned, format, { zone: timezone, locale: "en-US" });
+    if (parsed.isValid && hasExactLocalClock(parsed, input, timezone)) return parsed.toMillis();
   }
   return null;
 }

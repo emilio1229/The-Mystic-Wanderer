@@ -19,6 +19,7 @@ import {
 } from "discord.js";
 import { env } from "../config/env.js";
 import { buildCommunityProgressHomeSummary, handleCommunityProgressInteraction } from "./communityProgressPanel.js";
+import { handleWoAVotingPanel } from "./woaVotingPanel.js";
 import { notifyCouncilOfPendingApproval } from "../services/councilNotificationService.js";
 import { DateTime, IANAZone } from "luxon";
 import { raffleStore } from "../raffleStore.js";
@@ -698,7 +699,7 @@ export function buildRealmCategoryPanel(section: string) {
     add(button("👤 My Profile", REALM_PREFIX + ":community:profile"),
       button("📊 XP Statistics", REALM_PREFIX + ":community:stats"),
       button("🏅 Achievements", REALM_PREFIX + ":community:achievements"));
-    add(button("🌠 Astral Selection", "woa:realm:astral"));
+    add(button("🗳️ Support WoA", "woa:realm:voting"), button("🌠 Astral Selection", "woa:realm:astral"));
   } else if (section === "legends") {
     add(button("🏆 Leaderboards", REALM_PREFIX + ":community:leaderboard:lifetime"),
       button("👑 Hall of Legends", REALM_PREFIX + ":community:hall"));
@@ -754,6 +755,7 @@ export async function buildRealmPanel(guildId?: string, userId?: string) {
 }
 
 export async function handleRealmPanel(interaction: Interaction): Promise<boolean> {
+  if (await handleWoAVotingPanel(interaction)) return true;
   if (await handleCommunityProgressInteraction(interaction)) return true;
 
   if (interaction.isModalSubmit() && interaction.customId === REALM_PREFIX + ":runebound:shop:submit") {

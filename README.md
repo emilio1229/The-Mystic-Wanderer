@@ -190,11 +190,16 @@ For local development:
 npm run dev
 ```
 
-Database sync:
+Database changes are applied through reviewed, additive migrations. The bot never changes the production schema during startup.
 
-```bash
-npm run db:push
-```
+Use separate PostgreSQL credentials in production:
+
+- `DATABASE_URL` — runtime account for the bot, restricted to the required data operations (SELECT / INSERT / UPDATE / DELETE); it should not own tables or have schema-changing privileges.
+- `DIRECT_DATABASE_URL` — migration-only account with the DDL privileges required to apply reviewed migrations. Prisma CLI uses this direct connection when it is configured. **Do not store this credential in the long-running bot service's Railway variables**; provide it only to a trusted one-off migration session/job.
+
+Before a production migration, create a provider backup and verify that it can be restored to a separate database. Review the SQL, then run `npm run db:migrate:deploy` in a trusted one-off migration session with `DIRECT_DATABASE_URL` set. Do not expose the migration credential to the bot process. The bot process itself never applies migrations.
+
+For a disposable local development database only, `npm run db:push:dev` can synchronize the full schema. **Never point that command at production.**
 
 Deploy the registered slash commands:
 
@@ -208,7 +213,15 @@ The bot's normal administrative workflows remain panel-based after command deplo
 
 Configure the required Discord and PostgreSQL environment variables in the deployment environment.
 
-Never commit secrets, bot tokens, database credentials, or private keys to the repository.
+Never commit secrets, bot tokens, database credentials, or private keys to the repository. The tracked environment template is `.env.example`; local `.env` files are ignored.
+
+ARK ASA vote polling configuration (only enable after the additive migration is applied):
+
+- `WOA_VOTING_GUILD_ID` — exact Discord guild receiving vote XP; must be in `GUILD_IDS` or the configured `ALLOWED_GUILD_IDS`.
+- `ARKASA_SERVER_SLUG` — WoA listing slug; defaults to `thewizardsofark`.
+- `ARKASA_VOTE_API_KEY` — private API key from the ARK ASA Server Rankings dashboard. The bot polls verified votes every 30 seconds and resolves linked EOS IDs to Discord accounts.
+
+The poller stores its `last_id` cursor in the existing PostgreSQL database, records provider vote IDs idempotently, and awards **10 Community XP** only when a vote is verified, unclaimed, within the provider's two-hour reward window, and linked to a Discord account. It claims the provider vote only after the XP transaction commits; failed provider claims are retried without awarding XP twice. Votes without a verified Discord identity never receive XP. No inbound webhook, webhook secret, public webhook route, or extra database is required. Top Games remains a voting link only until it can provide a reliable player identity.
 
 ---
 
@@ -223,7 +236,7 @@ Automatic riddles are off by default. Enable them with these environment setting
 - `RIDDLE_AUTO_ENABLED=true` — turns the scheduler on.
 - `RIDDLE_AUTO_CHANNEL_ID=<discord-channel-id>` — channel where automatic riddles are posted.
 - `RIDDLE_AUTO_INTERVAL_MINUTES=360` — minimum interval between scheduler checks; defaults to 6 hours and cannot be set below 15 minutes.
-- `RIDDLE_AUTO_REWARD_MIN=15` and `RIDDLE_AUTO_REWARD_MAX=35` — randomized Sigil reward range.
+- `RIDDLE_AUTO_REWARD_MIN=50` and `RIDDLE_AUTO_REWARD_MAX=100` — randomized Sigil reward range.
 
 The scheduler will not post while another riddle is active. It also keeps the existing shuffle/archive protection so recently used answers are avoided.
 

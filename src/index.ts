@@ -4,12 +4,13 @@ import { fileURLToPath } from "node:url";
 import { Client, Collection, Events, GatewayIntentBits, Partials } from "discord.js";
 import { buildApiServer } from "./api/server.js";
 import { assertRuntimeEnv, env } from "./config/env.js";
-import { applyDatabaseSchema, closePostgresConnection, connectPostgres } from "./database/prisma.js";
+import { closePostgresConnection, connectPostgres } from "./database/prisma.js";
 import { registerDiscordSyncHandlers } from "./events/discordSync.js";
 import { registerCommunityProgressHandlers } from "./events/communityProgress.js";
 import { registerMysticWandererHandlers } from "./events/mysticWanderer.js";
 import { registerLicensedTraderDirectoryHandlers } from "./events/licensedTraderDirectory.js";
 import { syncAllLicensedTraderDirectories } from "./services/licensedTraderDirectoryService.js";
+import { startArkasaVotePolling } from "./services/arkasaVotePoller.js";
 import { enforceStartupGuildAllowlist, registerGuildCreateAccessControl } from "./events/guildAccessControl.js";
 import { registerInteractionCreateHandler } from "./events/interactionCreate.js";
 import { registerReadyHandler } from "./events/ready.js";
@@ -43,6 +44,7 @@ const commands = await loadCommandModules(commandsPath);
 const api = buildApiServer();
 
 let apiStarted = false;
+let stopArkasaVotePolling: (() => void) | null = null;
 let shuttingDown = false;
 
 for (const command of commands) {
@@ -83,6 +85,9 @@ async function shutdown(signal?: string) {
   shuttingDown = true;
   logInfo("Application shutdown started.", signal ? { signal } : undefined);
 
+  stopArkasaVotePolling?.();
+  stopArkasaVotePolling = null;
+
   if (apiStarted) {
     await api.close();
     apiStarted = false;
@@ -105,7 +110,6 @@ process.once("SIGTERM", () => {
 });
 
 try {
-  applyDatabaseSchema();
   await connectPostgres();
   await client.login(env.token);
   await once(client, Events.ClientReady);
@@ -113,6 +117,7 @@ try {
   await reconcileDiscordToDatabase(client);
   await syncAllLicensedTraderDirectories(client.guilds.cache.values());
   await startApiServer();
+  stopArkasaVotePolling = startArkasaVotePolling();
 } catch (error) {
   logError("Application startup failed.", error);
   await shutdown();

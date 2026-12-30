@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { DateTime } from "luxon";
 import { prisma } from "../database/prisma.js";
 
 export const COMMUNITY_XP = {
@@ -58,6 +59,12 @@ export function getLevelProgress(totalXp: number | bigint) {
     percent: Math.min(99, Math.floor((earned / needed) * 100)),
     tier: COMMUNITY_TIERS.find(item => level >= item.min && level <= item.max)?.name ?? COMMUNITY_TIERS[COMMUNITY_TIERS.length - 1].name
   };
+}
+
+export function currentWoAVotingWeekStart(now = new Date()) {
+  return DateTime.fromJSDate(now, { zone: "utc" })
+    .startOf("week")
+    .toJSDate();
 }
 
 export function currentPeriodStart(period: "month" | "week", now = new Date()) {
@@ -177,7 +184,8 @@ export async function getCommunityProfile(guildId: string, userId: string) {
   const profile = await ensureCommunityProfile(guildId, userId);
   const monthStart = currentPeriodStart("month");
   const weekStart = currentPeriodStart("week");
-  const [monthly, weekly, recent, member, lifetimeRank, monthlyRank] = await Promise.all([
+  const voteWeekStart = currentWoAVotingWeekStart();
+  const [monthly, weekly, recent, member, lifetimeRank, monthlyRank, votesLifetime, votesWeekly] = await Promise.all([
     prisma.woACommunityXpTransaction.aggregate({ where: { guildId, userId, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
     prisma.woACommunityXpTransaction.aggregate({ where: { guildId, userId, createdAt: { gte: weekStart } }, _sum: { amount: true } }),
     prisma.woACommunityXpTransaction.findMany({ where: { guildId, userId }, orderBy: { createdAt: "desc" }, take: 8 }),
@@ -187,7 +195,9 @@ export async function getCommunityProfile(guildId: string, userId: string) {
       by: ["userId"],
       where: { guildId, createdAt: { gte: monthStart } },
       _sum: { amount: true }
-    })
+    }),
+    prisma.woAVote.count({ where: { guildId, discordUserId: userId, verified: true } }),
+    prisma.woAVote.count({ where: { guildId, discordUserId: userId, verified: true, votedAt: { gte: voteWeekStart } } })
   ]);
   const progress = getLevelProgress(profile.totalXp);
   const tierTitle = progress.tier;
@@ -198,6 +208,7 @@ export async function getCommunityProfile(guildId: string, userId: string) {
     avatarUrl: member?.avatarUrl ?? null,
     monthlyXp: monthly._sum.amount ?? 0,
     weeklyXp: weekly._sum.amount ?? 0,
+    voteSummary: { lifetime: votesLifetime, weekly: votesWeekly },
     lifetimeRank: profile.totalXp > 0 ? lifetimeRank + 1 : null,
     monthlyRank: (monthly._sum.amount ?? 0) > 0 ? monthlyRank.filter(row => (row._sum.amount ?? 0) > (monthly._sum.amount ?? 0)).length + 1 : null,
     title: profile.selectedTitle || tierTitle,
@@ -245,6 +256,41 @@ export async function getCommunityLeaderboard(guildId: string, period: "lifetime
       level: progress.level,
       title: profile?.selectedTitle || progress.tier
     };
+  });
+}
+
+export async function getCommunityVoterLeaderboard(guildId: string, period: "lifetime" | "month" | "week") {
+  const where = {
+    guildId,
+    verified: true,
+    discordUserId: { not: null as string | null },
+    ...(period === "lifetime" ? {} : { votedAt: { gte: currentPeriodStart(period) } })
+  };
+  const rows = await prisma.woAVote.groupBy({
+    by: ["discordUserId"],
+    where,
+    _count: { _all: true },
+    orderBy: { _count: { discordUserId: "desc" } },
+    take: 10
+  });
+  const userIds = rows.map(row => row.discordUserId).filter((id): id is string => Boolean(id));
+  const [names, profiles] = await Promise.all([
+    getNames(guildId, userIds),
+    prisma.woACommunityProfile.findMany({ where: { guildId, userId: { in: userIds } } })
+  ]);
+  const byUser = new Map(profiles.map(profile => [profile.userId, profile]));
+  return rows.flatMap(row => {
+    const userId = row.discordUserId;
+    if (!userId) return [];
+    const profile = byUser.get(userId);
+    const progress = getLevelProgress(profile?.totalXp ?? 0);
+    return [{
+      userId,
+      name: names.get(userId) ?? "WoA Member",
+      votes: row._count._all,
+      level: progress.level,
+      title: profile?.selectedTitle || progress.tier
+    }];
   });
 }
 
