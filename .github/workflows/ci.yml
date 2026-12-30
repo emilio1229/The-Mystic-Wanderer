@@ -54,6 +54,8 @@ jobs:
           try {
             await client.query("CREATE ROLE app_runtime LOGIN PASSWORD 'runtime-pass'");
             await client.query("GRANT CONNECT ON DATABASE ci TO app_runtime");
+            await client.query("REVOKE CREATE ON SCHEMA public FROM PUBLIC");
+            await client.query("REVOKE CREATE ON SCHEMA public FROM app_runtime");
             await client.query("GRANT USAGE ON SCHEMA public TO app_runtime");
             await client.query("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_runtime");
             await client.query("GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO app_runtime");
@@ -61,6 +63,26 @@ jobs:
             await client.query("ALTER DEFAULT PRIVILEGES FOR ROLE ci IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO app_runtime");
           } finally {
             await client.end();
+          }
+          NODE
+          node --input-type=module <<'NODE'
+          import { Client } from "pg";
+          const runtime = new Client({ connectionString: process.env.DATABASE_URL });
+          await runtime.connect();
+          let ddlDenied = false;
+          try {
+            await runtime.query("CREATE TABLE public.__runtime_ddl_probe (id integer)");
+          } catch {
+            ddlDenied = true;
+          } finally {
+            await runtime.end();
+          }
+          if (!ddlDenied) {
+            const admin = new Client({ connectionString: process.env.DIRECT_DATABASE_URL });
+            await admin.connect();
+            await admin.query("DROP TABLE IF EXISTS public.__runtime_ddl_probe");
+            await admin.end();
+            throw new Error("Runtime database role unexpectedly has DDL privileges");
           }
           NODE
       - name: Verify migrations are repeatable
