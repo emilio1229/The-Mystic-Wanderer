@@ -425,13 +425,22 @@ model MysticWandererSettings {
 
 
 model WoAVote {
-  id              String   @id @default(cuid())
-  externalVoteId  String   @unique
-  guildId         String
-  discordUserId   String?
-  votedAt         DateTime
-  verified        Boolean  @default(true)
-  createdAt       DateTime @default(now())
+  id                 String   @id @default(cuid())
+  externalVoteId     String   @unique
+  guildId            String
+  discordUserId      String?
+  eosId              String?
+  votedAt            DateTime
+  verified           Boolean  @default(true)
+  providerClaimedAt  DateTime?
+  createdAt          DateTime @default(now())
   @@index([guildId, discordUserId, votedAt])
   @@index([guildId, votedAt])
+  @@index([providerClaimedAt, votedAt])
+}
+
+model WoAVotingSyncState {
+  id          String   @id
+  lastVoteId  BigInt   @default(0)
+  updatedAt   DateTime @updatedAt
 }
