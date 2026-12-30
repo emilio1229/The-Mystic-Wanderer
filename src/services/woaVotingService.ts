@@ -1,5 +1,5 @@
 import { prisma } from "../database/prisma.js";
-import { currentPeriodStart } from "./communityProgressService.js";
+import { currentWoAVotingWeekStart } from "./communityProgressService.js";
 
 export const WOA_VOTE_XP = 10;
 
@@ -58,7 +58,7 @@ export async function recordArkasaVote(input: {
 export async function getWoAVoteSummary(guildId: string, userId: string) {
   const [lifetime, weekly] = await Promise.all([
     prisma.woAVote.count({ where: { guildId, discordUserId: userId, verified: true } }),
-    prisma.woAVote.count({ where: { guildId, discordUserId: userId, verified: true, votedAt: { gte: currentPeriodStart("week") } } })
+    prisma.woAVote.count({ where: { guildId, discordUserId: userId, verified: true, votedAt: { gte: currentWoAVotingWeekStart() } } })
   ]);
   return { lifetime, weekly };
 }
@@ -66,7 +66,7 @@ export async function getWoAVoteSummary(guildId: string, userId: string) {
 export async function getWoAWeeklyVoterLeaderboard(guildId: string, limit = 10) {
   const rows = await prisma.woAVote.groupBy({
     by: ["discordUserId"],
-    where: { guildId, discordUserId: { not: null }, verified: true, votedAt: { gte: currentPeriodStart("week") } },
+    where: { guildId, discordUserId: { not: null }, verified: true, votedAt: { gte: currentWoAVotingWeekStart() } },
     _count: { _all: true },
     orderBy: { _count: { discordUserId: "desc" } },
     take: Math.max(1, Math.min(10, limit))
