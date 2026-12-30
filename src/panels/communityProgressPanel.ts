@@ -11,6 +11,7 @@ import {
 import {
   getCommunityProfile,
   getCommunityLeaderboard,
+  getCommunityVoterLeaderboard,
   getCommunityXpBreakdown,
   getCommunityHallOfLegends,
   getCommunityMonthlyChampions,
@@ -88,27 +89,45 @@ export async function buildCommunityProfilePanel(guildId: string, userId: string
   return profileView(guildId, userId, userId);
 }
 
-async function leaderboardView(guildId: string, period: "lifetime" | "month" | "week") {
-  const entries = await getCommunityLeaderboard(guildId, period);
-  const heading = period === "lifetime" ? "LIFETIME RANKINGS" : period === "month" ? "MONTHLY ASCENSION" : "WEEKLY RANKINGS";
+async function leaderboardView(guildId: string, period: "lifetime" | "month" | "week", mode: "xp" | "votes" = "xp") {
+  const entries = mode === "votes"
+    ? await getCommunityVoterLeaderboard(guildId, period)
+    : await getCommunityLeaderboard(guildId, period);
+  const periodLabel = period === "lifetime" ? "LIFETIME" : period === "month" ? "MONTHLY" : "WEEKLY";
+  const heading = mode === "votes"
+    ? "TOP VOTERS · " + periodLabel
+    : period === "lifetime" ? "LIFETIME RANKINGS" : period === "month" ? "MONTHLY ASCENSION" : "WEEKLY RANKINGS";
   const body = entries.length
     ? entries.map((entry, index) => {
         const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : "**" + (index + 1) + ".**";
-        return medal + " **" + entry.name + "**\n" + entry.title + " · Level " + entry.level + " · **" + xp(entry.xp) + "**";
+        return medal + " **" + entry.name + "**\n" +
+          (mode === "votes"
+            ? "✦ **" + (entry as { votes: number }).votes + " verified votes**"
+            : entry.title + " · Level " + entry.level + " · **" + xp(entry.xp) + "**");
       }).join("\n\n")
-    : "No community XP has been earned in this period yet. Be the first to climb the rankings.";
-  const embed = new EmbedBuilder().setColor(GOLD).setAuthor({ name: "✦ WIZARDS OF ARK  /  COMMUNITY RANKINGS" })
-    .setTitle("🏆 " + heading).setDescription(body)
-    .setFooter({ text: period === "month" ? "Monthly XP resets at the start of each month • Lifetime XP is permanent" : "Wizards of Ark • Community Rankings" });
+    : mode === "votes"
+      ? "No verified votes have been recorded in this period yet. Cast a vote for WoA to claim the first place."
+      : "No community XP has been earned in this period yet. Be the first to climb the rankings.";
+  const embed = new EmbedBuilder().setColor(mode === "votes" ? PURPLE : GOLD)
+    .setAuthor({ name: "✦ WIZARDS OF ARK  /  COMMUNITY RANKINGS" })
+    .setTitle((mode === "votes" ? "🗳️ " : "🏆 ") + heading)
+    .setDescription(body)
+    .setFooter({ text: mode === "votes"
+      ? "Verified ARK ASA Server Rankings votes • Top 10 supporters"
+      : period === "month" ? "Monthly XP resets at the start of each month • Lifetime XP is permanent" : "Wizards of Ark • Community Rankings" });
   return {
     embeds: [embed],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
-        button("Lifetime", "leaderboard:lifetime", period === "lifetime" ? ButtonStyle.Primary : ButtonStyle.Secondary),
-        button("Monthly", "leaderboard:month", period === "month" ? ButtonStyle.Primary : ButtonStyle.Secondary),
-        button("Weekly", "leaderboard:week", period === "week" ? ButtonStyle.Primary : ButtonStyle.Secondary)
+        button("Lifetime", "leaderboard:" + mode + ":lifetime", period === "lifetime" ? ButtonStyle.Primary : ButtonStyle.Secondary),
+        button("Monthly", "leaderboard:" + mode + ":month", period === "month" ? ButtonStyle.Primary : ButtonStyle.Secondary),
+        button("Weekly", "leaderboard:" + mode + ":week", period === "week" ? ButtonStyle.Primary : ButtonStyle.Secondary)
       ),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button("◀ My WoA Journey", HOME))
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button("✦ Community XP", "leaderboard:xp:" + period, mode === "xp" ? ButtonStyle.Success : ButtonStyle.Secondary),
+        button("🗳️ Top Voters", "leaderboard:votes:" + period, mode === "votes" ? ButtonStyle.Success : ButtonStyle.Secondary),
+        button("◀ My WoA Journey", HOME)
+      )
     ]
   };
 }
@@ -212,9 +231,11 @@ export async function handleCommunityProgressInteraction(interaction: Interactio
   else if (action === "achievements") await interaction.update(await achievementsView(interaction.guildId, interaction.user.id));
   else if (action === "hall") await interaction.update(await hallView(interaction.guildId));
   else if (action.startsWith("leaderboard:")) {
-    const period = action.slice("leaderboard:".length);
-    if (period !== "lifetime" && period !== "month" && period !== "week") await interaction.update(await leaderboardView(interaction.guildId, "lifetime"));
-    else await interaction.update(await leaderboardView(interaction.guildId, period));
+    const parts = action.split(":");
+    const mode = parts.length === 3 && (parts[1] === "xp" || parts[1] === "votes") ? parts[1] : "xp";
+    const periodValue = parts.length === 3 ? parts[2] : parts[1];
+    const period = periodValue === "month" || periodValue === "week" ? periodValue : "lifetime";
+    await interaction.update(await leaderboardView(interaction.guildId, period, mode));
   } else return false;
   return true;
 }
