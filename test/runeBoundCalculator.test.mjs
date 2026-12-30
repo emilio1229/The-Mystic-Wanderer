@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { calculateRuneBoundPrice } from "../dist/services/runeBoundCalculator.js";
 
-const zeroStats = () => Array(8).fill(0);
+const zeroStats = () => Array(6).fill(0);
 
 test("uses the exact tier prices and Tek surcharge", () => {
   assert.equal(calculateRuneBoundPrice({ tier: 2000, tek: false, stats: zeroStats(), mutationPoints: 0, otherFees: 0 }).total, 2000);
@@ -42,6 +42,6 @@ test("rejects odd mutation points, negative values, fractions and invalid tiers"
   const base = { tier: 10000, tek: false, stats: zeroStats(), mutationPoints: 0, otherFees: 0 };
   assert.throws(() => calculateRuneBoundPrice({ ...base, mutationPoints: 3 }), /steps of 2/);
   assert.throws(() => calculateRuneBoundPrice({ ...base, otherFees: -1 }), /non-negative whole number/);
-  assert.throws(() => calculateRuneBoundPrice({ ...base, stats: [0, 0, 0, 0, 0, 0, 0, 1.5] }), /non-negative whole number/);
+  assert.throws(() => calculateRuneBoundPrice({ ...base, stats: [0, 0, 0, 0, 0, 1.5] }), /non-negative whole number/);
   assert.throws(() => calculateRuneBoundPrice({ ...base, tier: 999 }), /valid creature tier/);
 });
