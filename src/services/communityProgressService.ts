@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { DateTime } from "luxon";
 import { prisma } from "../database/prisma.js";
 
 export const COMMUNITY_XP = {
@@ -58,6 +59,14 @@ export function getLevelProgress(totalXp: number | bigint) {
     percent: Math.min(99, Math.floor((earned / needed) * 100)),
     tier: COMMUNITY_TIERS.find(item => level >= item.min && level <= item.max)?.name ?? COMMUNITY_TIERS[COMMUNITY_TIERS.length - 1].name
   };
+}
+
+export function currentWoAVotingWeekStart(now = new Date()) {
+  return DateTime.fromJSDate(now, { zone: "utc" })
+    .setZone("Europe/Paris")
+    .startOf("week")
+    .toUTC()
+    .toJSDate();
 }
 
 export function currentPeriodStart(period: "month" | "week", now = new Date()) {
@@ -177,6 +186,7 @@ export async function getCommunityProfile(guildId: string, userId: string) {
   const profile = await ensureCommunityProfile(guildId, userId);
   const monthStart = currentPeriodStart("month");
   const weekStart = currentPeriodStart("week");
+  const voteWeekStart = currentWoAVotingWeekStart();
   const [monthly, weekly, recent, member, lifetimeRank, monthlyRank, votesLifetime, votesWeekly] = await Promise.all([
     prisma.woACommunityXpTransaction.aggregate({ where: { guildId, userId, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
     prisma.woACommunityXpTransaction.aggregate({ where: { guildId, userId, createdAt: { gte: weekStart } }, _sum: { amount: true } }),
@@ -189,7 +199,7 @@ export async function getCommunityProfile(guildId: string, userId: string) {
       _sum: { amount: true }
     }),
     prisma.woAVote.count({ where: { guildId, discordUserId: userId, verified: true } }),
-    prisma.woAVote.count({ where: { guildId, discordUserId: userId, verified: true, votedAt: { gte: weekStart } } })
+    prisma.woAVote.count({ where: { guildId, discordUserId: userId, verified: true, votedAt: { gte: voteWeekStart } } })
   ]);
   const progress = getLevelProgress(profile.totalXp);
   const tierTitle = progress.tier;
