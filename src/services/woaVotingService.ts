@@ -13,7 +13,7 @@ export async function recordArkasaVote(input: {
   awardXp?: boolean;
   providerClaimed?: boolean;
 }) {
-  const verified = input.verified === true;
+  const verified = input.verified !== false;
   const awardXp = verified && input.awardXp !== false && Boolean(input.discordUserId);
   try {
     await prisma.$transaction(async tx => {
