@@ -699,7 +699,7 @@ export function buildRealmCategoryPanel(section: string) {
     add(button("👤 My Profile", REALM_PREFIX + ":community:profile"),
       button("📊 XP Statistics", REALM_PREFIX + ":community:stats"),
       button("🏅 Achievements", REALM_PREFIX + ":community:achievements"));
-    add(button("🗳️ Support WoA", "woa:realm:voting"), button("🌠 Astral Selection", "woa:realm:astral"));
+    add(button("🗳️ Support WoA", "woa:realm:voting:open"), button("🌠 Astral Selection", "woa:realm:astral"));
   } else if (section === "legends") {
     add(button("🏆 Leaderboards", REALM_PREFIX + ":community:leaderboard:lifetime"),
       button("👑 Hall of Legends", REALM_PREFIX + ":community:hall"));
