@@ -177,7 +177,7 @@ export async function getCommunityProfile(guildId: string, userId: string) {
   const profile = await ensureCommunityProfile(guildId, userId);
   const monthStart = currentPeriodStart("month");
   const weekStart = currentPeriodStart("week");
-  const [monthly, weekly, recent, member, lifetimeRank, monthlyRank] = await Promise.all([
+  const [monthly, weekly, recent, member, lifetimeRank, monthlyRank, votesLifetime, votesWeekly] = await Promise.all([
     prisma.woACommunityXpTransaction.aggregate({ where: { guildId, userId, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
     prisma.woACommunityXpTransaction.aggregate({ where: { guildId, userId, createdAt: { gte: weekStart } }, _sum: { amount: true } }),
     prisma.woACommunityXpTransaction.findMany({ where: { guildId, userId }, orderBy: { createdAt: "desc" }, take: 8 }),
@@ -187,7 +187,9 @@ export async function getCommunityProfile(guildId: string, userId: string) {
       by: ["userId"],
       where: { guildId, createdAt: { gte: monthStart } },
       _sum: { amount: true }
-    })
+    }),
+    prisma.woAVote.count({ where: { guildId, discordUserId: userId, verified: true } }),
+    prisma.woAVote.count({ where: { guildId, discordUserId: userId, verified: true, votedAt: { gte: weekStart } } })
   ]);
   const progress = getLevelProgress(profile.totalXp);
   const tierTitle = progress.tier;
@@ -198,6 +200,7 @@ export async function getCommunityProfile(guildId: string, userId: string) {
     avatarUrl: member?.avatarUrl ?? null,
     monthlyXp: monthly._sum.amount ?? 0,
     weeklyXp: weekly._sum.amount ?? 0,
+    voteSummary: { lifetime: votesLifetime, weekly: votesWeekly },
     lifetimeRank: profile.totalXp > 0 ? lifetimeRank + 1 : null,
     monthlyRank: (monthly._sum.amount ?? 0) > 0 ? monthlyRank.filter(row => (row._sum.amount ?? 0) > (monthly._sum.amount ?? 0)).length + 1 : null,
     title: profile.selectedTitle || tierTitle,
