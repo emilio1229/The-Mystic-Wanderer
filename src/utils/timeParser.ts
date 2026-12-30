@@ -77,7 +77,7 @@ function parseExplicitDate(input: string, timezone: string): number | null {
   }
 
   // Common English month-name dates, e.g. "Oct 20 2026 5pm" or "October 20, 2026 at 17:00".
-  const cleaned = input.replace(/\b(\d{1,2})(st|nd|rd|th)\b/gi, "$1").replace(/\bat\b/gi, " ").replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  const cleaned = input.replace(/\b(\d{1,2})(st|nd|rd|th)\b/gi, "$1").replace(/\bat\b/gi, " ").replace(/(\d)(am|pm)\b/gi, "$1 $2").replace(/,/g, " ").replace(/\s+/g, " ").trim();
   const monthDate = DateTime.fromFormat(cleaned, "MMM d yyyy h:mm a", { zone: timezone, setZone: true })
     .isValid
     ? DateTime.fromFormat(cleaned, "MMM d yyyy h:mm a", { zone: timezone })
