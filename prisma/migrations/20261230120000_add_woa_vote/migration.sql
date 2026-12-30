@@ -20,3 +20,19 @@ CREATE INDEX IF NOT EXISTS "WoAVote_guildId_discordUserId_votedAt_idx"
 
 CREATE INDEX IF NOT EXISTS "WoAVote_guildId_votedAt_idx"
     ON "WoAVote"("guildId", "votedAt");
+
+
+-- Polling cursor and provider claim retry metadata.
+ALTER TABLE "WoAVote"
+    ADD COLUMN IF NOT EXISTS "eosId" TEXT,
+    ADD COLUMN IF NOT EXISTS "providerClaimedAt" TIMESTAMP(3);
+
+CREATE INDEX IF NOT EXISTS "WoAVote_providerClaimedAt_votedAt_idx"
+    ON "WoAVote"("providerClaimedAt", "votedAt");
+
+CREATE TABLE IF NOT EXISTS "WoAVotingSyncState" (
+    "id" TEXT NOT NULL,
+    "lastVoteId" BIGINT NOT NULL DEFAULT 0,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "WoAVotingSyncState_pkey" PRIMARY KEY ("id")
+);
