@@ -43,7 +43,7 @@ test("the webhook accepts a correctly signed test event", async () => {
       method: "POST",
       url: "/webhooks/arkasa/vote",
       headers: { "content-type": "application/json", ...signedHeaders(body) },
-      payload: body
+      payload: Buffer.from(body)
     });
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.json(), { ok: true, test: true });
@@ -62,7 +62,7 @@ test("the webhook rejects an invalid signature", async () => {
       method: "POST",
       url: "/webhooks/arkasa/vote",
       headers: { "content-type": "application/json", ...signedHeaders(body), "x-vote-signature": "sha256=invalid" },
-      payload: body
+      payload: Buffer.from(body)
     });
     assert.equal(response.statusCode, 401);
   } finally {
