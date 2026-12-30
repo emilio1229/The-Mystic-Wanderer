@@ -21,7 +21,6 @@ export const env = {
   databaseUrl: readEnv("DATABASE_URL"),
   apiKey: readEnv("API_KEY"),
   arkasaVoteApiKey: readEnv("ARKASA_VOTE_API_KEY"),
-  arkasaVoteWebhookSecret: readEnv("ARKASA_VOTE_WEBHOOK_SECRET"),
   arkasaServerSlug: readEnv("ARKASA_SERVER_SLUG") || "thewizardsofark",
   woaVotingGuildId: readEnv("WOA_VOTING_GUILD_ID"),
   openAiApiKey: readEnv("OPENAI_API_KEY"),
