@@ -36,7 +36,8 @@ export async function recordArkasaVote(input: {
           userId: input.discordUserId,
           amount: WOA_VOTE_XP,
           source: "vote",
-          details: "Verified ARK ASA server vote"
+          details: "Verified ARK ASA server vote",
+          createdAt: input.votedAt
         }
       });
       await tx.woACommunityProfile.upsert({
