@@ -166,6 +166,10 @@ export async function handleWoAVotingPanel(interaction: Interaction) {
     await interaction.reply({ content: "Open Support WoA inside the WoA server.", flags: MessageFlags.Ephemeral });
     return true;
   }
+  if (interaction.customId === PANEL_ID + ":open") {
+    await interaction.reply({ ...await buildWoAVotingPanel(interaction.guildId, interaction.user.id), flags: MessageFlags.Ephemeral });
+    return true;
+  }
   if (interaction.customId === PANEL_ID + ":link") {
     const username = await getTopGamesUsername(interaction.guildId, interaction.user.id);
     await interaction.showModal(usernameModal(username));
