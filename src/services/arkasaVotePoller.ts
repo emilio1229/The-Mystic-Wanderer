@@ -18,7 +18,6 @@ type ProviderVote = {
   discord_id?: string | null;
   voted_at: number;
   claimed: boolean;
-  verified: boolean;
 };
 
 type VotesSinceResponse = {
@@ -101,29 +100,37 @@ async function pollOnce(guildId: string) {
 
   const response = await apiRequest("/votes/since?after_id=" + state.lastVoteId.toString() + "&limit=500");
   const payload = await response.json() as VotesSinceResponse;
-  if (!Array.isArray(payload.votes) || payload.last_id === undefined) {
+  if (payload.success === false || !Array.isArray(payload.votes) || payload.last_id === undefined) {
     throw new Error("ARK ASA vote feed returned an invalid response.");
   }
+
+  let recordedCount = 0;
+  let linkedCount = 0;
+  let rewardedCount = 0;
 
   for (const vote of payload.votes) {
     if ((typeof vote.id !== "number" && typeof vote.id !== "string") ||
         (typeof vote.id === "number" && (!Number.isSafeInteger(vote.id) || vote.id <= 0)) ||
         (typeof vote.id === "string" && !/^\d{1,128}$/.test(vote.id)) ||
         !Number.isSafeInteger(vote.voted_at) || vote.voted_at <= 0 ||
-        typeof vote.claimed !== "boolean" || typeof vote.verified !== "boolean") {
+        typeof vote.claimed !== "boolean") {
       throw new Error("ARK ASA vote feed contained a malformed vote; cursor was not advanced.");
     }
 
     const voteId = String(vote.id);
     const eosId = validEosId(vote.eos_id) ? vote.eos_id.toLowerCase() : null;
     const directDiscordId = validDiscordId(vote.discord_id) ? vote.discord_id : null;
-    const discordUserId = vote.verified ? await resolveDiscordId(eosId, directDiscordId) : null;
+    // The authenticated /votes/since feed contains accepted votes; its documented
+    // schema has no `verified` property. Do not reject valid votes for that absent field.
+    const verified = true;
+    const discordUserId = await resolveDiscordId(eosId, directDiscordId);
+    if (discordUserId) linkedCount++;
     const votedAt = new Date(vote.voted_at * 1000);
     if (!Number.isFinite(votedAt.getTime()) || votedAt.getTime() > Date.now() + 5 * 60 * 1000) {
       throw new Error("ARK ASA vote feed contained an invalid timestamp; cursor was not advanced.");
     }
 
-    const eligibleForXp = vote.verified && !vote.claimed && Boolean(discordUserId) &&
+    const eligibleForXp = verified && !vote.claimed && Boolean(discordUserId) &&
       Date.now() - votedAt.getTime() <= VOTE_VALIDITY_MS;
 
     const recorded = await recordArkasaVote({
@@ -132,12 +139,14 @@ async function pollOnce(guildId: string) {
       discordUserId,
       eosId,
       votedAt,
-      verified: vote.verified,
+      verified,
       awardXp: eligibleForXp,
       providerClaimed: vote.claimed
     });
 
+    if (recorded.recorded) recordedCount++;
     if (recorded.xpAwarded > 0) {
+      rewardedCount++;
       try {
         await claimVote(voteId);
         logInfo("Verified WoA vote rewarded.", { voteId, discordUserId, xp: recorded.xpAwarded });
@@ -158,6 +167,13 @@ async function pollOnce(guildId: string) {
     });
   }
   await retryPendingClaims(guildId);
+  logInfo("ARK ASA vote sync completed.", {
+    received: payload.votes.length,
+    recorded: recordedCount,
+    linked: linkedCount,
+    rewarded: rewardedCount,
+    cursor: nextId.toString()
+  });
 }
 
 export function startArkasaVotePolling() {
