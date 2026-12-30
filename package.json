@@ -13,21 +13,20 @@
     "db:migrate:deploy": "prisma migrate deploy"
   },
   "dependencies": {
-    "@prisma/client": "^6.15.0",
+    "@prisma/client": "^7.0.0",
     "discord.js": "^14.27.0",
     "dotenv": "^16.4.5",
     "fastify": "^5.6.0",
-    "luxon": "^3.7.2"
+    "luxon": "^3.7.2",
+    "@prisma/adapter-pg": "^7.0.0",
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "@types/luxon": "^3.7.5",
     "@types/node": "^22.20.2",
-    "prisma": "^6.15.0",
+    "prisma": "^7.0.0",
     "tsx": "^4.23.13",
-    "typescript": "^7.0.2"
-  },
-  "overrides": {
-    "deepmerge-ts": "^8.0.3",
-    "effect": "^3.22.1"
+    "typescript": "^7.0.2",
+    "@types/pg": "^8.15.5"
   }
 }
