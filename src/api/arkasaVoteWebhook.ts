@@ -30,7 +30,7 @@ async function resolveDiscordId(eosId: string | null, directDiscordId: string | 
   const data = await response.json() as { success?: boolean; linked?: boolean; player?: { discord_id?: string } };
   if (data.success !== true || data.linked !== true) return null;
   const discordId = data.player?.discord_id;
-  return typeof discordId === "string" && /^\\d{17,20}$/.test(discordId) ? discordId : null;
+  return typeof discordId === "string" && /^\d{17,20}$/.test(discordId) ? discordId : null;
 }
 
 export function registerArkasaVoteWebhook(app: FastifyInstance) {
@@ -52,7 +52,7 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
 
       const timestamp = request.headers["x-vote-timestamp"];
       const signature = request.headers["x-vote-signature"];
-      if (typeof timestamp !== "string" || typeof signature !== "string" || !/^\\d{10}$/.test(timestamp)) {
+      if (typeof timestamp !== "string" || typeof signature !== "string" || !/^\d{10}$/.test(timestamp)) {
         return reply.code(401).send({ error: "Invalid signature headers" });
       }
 
@@ -88,7 +88,7 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
       }
 
       const eosId = typeof vote.eos_id === "string" && /^[0-9a-f]{32}$/.test(vote.eos_id) ? vote.eos_id : null;
-      const directDiscordId = typeof vote.discord_id === "string" && /^\\d{17,20}$/.test(vote.discord_id) ? vote.discord_id : null;
+      const directDiscordId = typeof vote.discord_id === "string" && /^\d{17,20}$/.test(vote.discord_id) ? vote.discord_id : null;
       if (vote.verified === false || (!eosId && !directDiscordId)) {
         return reply.code(200).send({ ok: true, ignored: true, reason: "vote is not verifiably linked" });
       }
