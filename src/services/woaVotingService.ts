@@ -8,6 +8,7 @@ export async function recordArkasaVote(input: {
   voteId: string;
   discordUserId: string | null;
   votedAt: Date;
+  verified?: boolean;
 }) {
   try {
     await prisma.$transaction(async tx => {
@@ -17,11 +18,11 @@ export async function recordArkasaVote(input: {
           guildId: input.guildId,
           discordUserId: input.discordUserId,
           votedAt: input.votedAt,
-          verified: true
+          verified: input.verified !== false
         }
       });
 
-      if (!input.discordUserId) return;
+      if (!input.discordUserId || input.verified === false) return;
 
       const sourceKey = "vote:arkasa:" + input.voteId;
       await tx.woACommunityXpTransaction.create({
@@ -42,7 +43,7 @@ export async function recordArkasaVote(input: {
         update: { totalXp: { increment: BigInt(WOA_VOTE_XP) } }
       });
     });
-    return { recorded: true, xpAwarded: Boolean(input.discordUserId) ? WOA_VOTE_XP : 0 };
+    return { recorded: true, xpAwarded: Boolean(input.discordUserId) && input.verified !== false ? WOA_VOTE_XP : 0 };
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       // Only the unique provider vote ID proves this is a harmless webhook retry.
