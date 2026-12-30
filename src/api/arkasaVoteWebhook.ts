@@ -44,7 +44,7 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
       done(null, body);
     });
 
-    scope.post({ url: "/webhooks/arkasa/vote", bodyLimit: WEBHOOK_BODY_LIMIT }, async (request, reply) => {
+    scope.post("/webhooks/arkasa/vote", { bodyLimit: WEBHOOK_BODY_LIMIT }, async (request, reply) => {
       if (!env.arkasaVoteWebhookSecret) {
         return reply.code(503).send({ error: "Voting webhook is not configured" });
       }
