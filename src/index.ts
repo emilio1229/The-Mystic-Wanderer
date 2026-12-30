@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Client, Collection, Events, GatewayIntentBits, Partials } from "discord.js";
 import { buildApiServer } from "./api/server.js";
 import { assertRuntimeEnv, env } from "./config/env.js";
-import { applyDatabaseSchema, closePostgresConnection, connectPostgres } from "./database/prisma.js";
+import { closePostgresConnection, connectPostgres } from "./database/prisma.js";
 import { registerDiscordSyncHandlers } from "./events/discordSync.js";
 import { registerCommunityProgressHandlers } from "./events/communityProgress.js";
 import { registerMysticWandererHandlers } from "./events/mysticWanderer.js";
@@ -105,7 +105,6 @@ process.once("SIGTERM", () => {
 });
 
 try {
-  applyDatabaseSchema();
   await connectPostgres();
   await client.login(env.token);
   await once(client, Events.ClientReady);
