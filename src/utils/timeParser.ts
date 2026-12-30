@@ -47,6 +47,13 @@ function parseClock(match: RegExpMatchArray | null, defaultTime: ClockTime): Clo
   return hour <= 23 && minute <= 59 ? { hour, minute } : null;
 }
 
+function hasExactLocalClock(date: DateTime, input: string): boolean {
+  const match = input.match(/(?:^|\\s)(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?\\s*$/i);
+  if (!match) return true;
+  const expected = parseClock(match, { hour: 0, minute: 0 });
+  return expected !== null && date.hour === expected.hour && date.minute === expected.minute;
+}
+
 function withTime(date: DateTime, time: ClockTime): number | null {
   const result = date.set({
     hour: time.hour,
@@ -78,11 +85,11 @@ function parseExplicitDate(input: string, timezone: string): number | null {
 
   // Common English month-name dates, e.g. "Oct 20 2026 5pm" or "October 20, 2026 at 17:00".
   const cleaned = input.replace(/\b(\d{1,2})(st|nd|rd|th)\b/gi, "$1").replace(/\bat\b/gi, " ").replace(/(\d)(am|pm)\b/gi, "$1 $2").replace(/,/g, " ").replace(/\s+/g, " ").trim();
-  const monthDate = DateTime.fromFormat(cleaned, "MMM d yyyy h:mm a", { zone: timezone, setZone: true })
-    .isValid
-    ? DateTime.fromFormat(cleaned, "MMM d yyyy h:mm a", { zone: timezone })
+  const shortMonthDate = DateTime.fromFormat(cleaned, "MMM d yyyy h:mm a", { zone: timezone });
+  const monthDate = shortMonthDate.isValid
+    ? shortMonthDate
     : DateTime.fromFormat(cleaned, "MMMM d yyyy h:mm a", { zone: timezone });
-  if (monthDate.isValid) return monthDate.toMillis();
+  if (monthDate.isValid && hasExactLocalClock(monthDate, input)) return monthDate.toMillis();
 
   const formats = [
     "MMM d yyyy h a", "MMMM d yyyy h a", "MMM d yyyy H:mm", "MMMM d yyyy H:mm",
@@ -95,8 +102,8 @@ function parseExplicitDate(input: string, timezone: string): number | null {
     "MMMM d h:mm a", "MMMM d h a", "MMMM d H:mm", "MMMM d"
   ];
   for (const format of formats) {
-    const parsed = DateTime.fromFormat(cleaned, format, { zone: timezone, setZone: true, locale: "en-US" });
-    if (parsed.isValid) return parsed.toMillis();
+    const parsed = DateTime.fromFormat(cleaned, format, { zone: timezone, locale: "en-US" });
+    if (parsed.isValid && hasExactLocalClock(parsed, input)) return parsed.toMillis();
   }
   return null;
 }
