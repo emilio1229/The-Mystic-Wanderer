@@ -195,9 +195,9 @@ Database changes are applied through reviewed, additive migrations. The bot neve
 Use separate PostgreSQL credentials in production:
 
 - `DATABASE_URL` — runtime account for the bot, restricted to the required data operations (SELECT / INSERT / UPDATE / DELETE); it should not own tables or have schema-changing privileges.
-- `DIRECT_DATABASE_URL` — migration-only account with the DDL privileges required to apply reviewed migrations. Prisma CLI uses this direct connection when it is configured.
+- `DIRECT_DATABASE_URL` — migration-only account with the DDL privileges required to apply reviewed migrations. Prisma CLI uses this direct connection when it is configured. **Do not store this credential in the long-running bot service's Railway variables**; provide it only to a trusted one-off migration session/job.
 
-Before a production migration, create a provider backup and verify that it can be restored to a separate database. Review the SQL, then run `npm run db:migrate:deploy` with `DIRECT_DATABASE_URL` set. The bot process itself never applies migrations.
+Before a production migration, create a provider backup and verify that it can be restored to a separate database. Review the SQL, then run `npm run db:migrate:deploy` in a trusted one-off migration session with `DIRECT_DATABASE_URL` set. Do not expose the migration credential to the bot process. The bot process itself never applies migrations.
 
 For a disposable local development database only, `npm run db:push:dev` can synchronize the full schema. **Never point that command at production.**
 
