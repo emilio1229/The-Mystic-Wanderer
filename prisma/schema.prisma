@@ -422,3 +422,19 @@ model MysticWandererSettings {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 }
+
+
+model WoAVote {
+  id              String   @id @default(cuid())
+  externalVoteId  String   @unique
+  guildId         String
+  discordUserId   String?
+  eosId           String?
+  playerName      String?
+  votedAt         DateTime
+  verified        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  @@index([guildId, discordUserId, votedAt])
+  @@index([guildId, votedAt])
+  @@index([eosId])
+}
