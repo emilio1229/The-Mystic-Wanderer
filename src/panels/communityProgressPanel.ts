@@ -103,7 +103,7 @@ async function leaderboardView(guildId: string, period: "lifetime" | "month" | "
         return medal + " **" + entry.name + "**\n" +
           (mode === "votes"
             ? "✦ **" + (entry as { votes: number }).votes + " verified votes**"
-            : entry.title + " · Level " + entry.level + " · **" + xp(entry.xp) + "**");
+            : entry.title + " · Level " + entry.level + " · **" + xp((entry as { xp: number | bigint }).xp) + "**");
       }).join("\n\n")
     : mode === "votes"
       ? "No verified votes have been recorded in this period yet. Cast a vote for WoA to claim the first place."
