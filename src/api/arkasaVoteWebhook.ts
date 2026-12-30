@@ -90,7 +90,7 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
 
       const vote = payload.vote;
       if (!vote || (typeof vote.id !== "string" && typeof vote.id !== "number") ||
-          (typeof vote.id === "number" ? (!Number.isSafeInteger(vote.id) || vote.id <= 0) : !/^\\d{1,128}$/.test(vote.id.trim())) ||
+          (typeof vote.id === "number" ? (!Number.isSafeInteger(vote.id) || vote.id <= 0) : !/^\d{1,128}$/.test(vote.id.trim())) ||
           (vote.verified !== undefined && typeof vote.verified !== "boolean") ||
           typeof vote.voted_at !== "number" || !Number.isSafeInteger(vote.voted_at) || vote.voted_at <= 0) {
         return reply.code(400).send({ error: "Invalid vote payload" });
