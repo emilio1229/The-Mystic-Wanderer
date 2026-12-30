@@ -12,6 +12,7 @@ type ArkasaVotePayload = {
     eos_id?: string | null;
     discord_id?: string | null;
     voted_at?: number;
+    verified?: boolean;
   };
 };
 
@@ -125,7 +126,8 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
           guildId: env.woaVotingGuildId,
           voteId: String(vote.id).trim(),
           discordUserId,
-          votedAt
+          votedAt,
+          verified: vote.verified !== false
         });
         return reply.code(200).send({ ok: true, duplicate: !result.recorded, xpAwarded: result.xpAwarded });
       } catch (error) {
