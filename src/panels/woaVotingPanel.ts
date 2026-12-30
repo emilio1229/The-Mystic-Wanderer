@@ -21,7 +21,7 @@ export async function buildWoAVotingPanel(guildId: string, userId: string) {
     .setColor(0x542080)
     .setAuthor({ name: "✦ WIZARDS OF ARK  /  COMMUNITY SUPPORT" })
     .setTitle("🗳️ WEEKLY VOTER CHALLENGE")
-    .setDescription("Every verified vote helps WoA grow. Support the Realm, earn **" + WOA_VOTE_XP + " Community XP** per verified vote, and climb the weekly rankings.\n\n**Your support**\n✦ Lifetime verified votes: **" + summary.lifetime + "**\n📅 This week: **" + summary.weekly + "**\n🏆 Weekly position: **" + (currentRank >= 0 ? "#" + (currentRank + 1) : summary.weekly > 0 ? "Outside Top 10" : "Unranked") + "**\n\n**TOP 10 THIS WEEK**\n" + leaderboard)
+    .setDescription("Every vote helps WoA grow. Earn **" + WOA_VOTE_XP + " Community XP** for each verified ARK ASA Rankings vote, and climb the weekly rankings.\n\n**Your support**\n✦ Lifetime verified votes: **" + summary.lifetime + "**\n📅 This week: **" + summary.weekly + "**\n🏆 Weekly position: **" + (currentRank >= 0 ? "#" + (currentRank + 1) : summary.weekly > 0 ? "Outside Top 10" : "Unranked") + "**\n\n**TOP 10 THIS WEEK**\n" + leaderboard)
     .addFields({ name: "How it works", value: "Vote on either listing page. ARK ASA Server Rankings votes are tracked automatically when your Discord/player account is linked. Top Games is currently a direct voting link and is not included in verified totals." })
     .setFooter({ text: "Weekly standings reset every Monday • Prizes are announced by the WoA Council" });
   return {
