@@ -20,6 +20,8 @@ export const env = {
   allowedGuildIds: readCommaSeparatedList("ALLOWED_GUILD_IDS"),
   databaseUrl: readEnv("DATABASE_URL"),
   apiKey: readEnv("API_KEY"),
+  arkasaVoteApiKey: readEnv("ARKASA_VOTE_API_KEY"),
+  arkasaVoteWebhookSecret: readEnv("ARKASA_VOTE_WEBHOOK_SECRET"),
   openAiApiKey: readEnv("OPENAI_API_KEY"),
   openAiModel: readEnv("OPENAI_MODEL") || "gpt-5-mini",
   apiHost: process.env.API_HOST?.trim() || "0.0.0.0",
