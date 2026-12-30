@@ -10,7 +10,7 @@ test("voter week starts Monday at midnight in the rankings timezone", () => {
 
 test("voter week follows Paris daylight-saving time", () => {
   const afterMonday = new Date("2027-03-29T01:00:00.000Z");
-  assert.equal(currentWoAVotingWeekStart(afterMonday).toISOString(), "2027-03-29T00:00:00.000Z");
+  assert.equal(currentWoAVotingWeekStart(afterMonday).toISOString(), "2027-03-28T22:00:00.000Z");
 });
 
 test("the configured verified-vote XP award is explicit", () => {
