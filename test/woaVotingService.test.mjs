@@ -5,7 +5,7 @@ import "dotenv/config";
 
 const databaseEnabled = Boolean(process.env.DATABASE_URL);
 const { prisma } = await import("../dist/database/prisma.js");
-const { recordArkasaVote } = await import("../dist/services/woaVotingService.js");
+const { recordArkasaVote, setTopGamesUsername, createPendingTopGamesVote, markTopGamesVoteClaimed, getWoAVoteSummary } = await import("../dist/services/woaVotingService.js");
 
 after(async () => {
   await prisma.$disconnect();
@@ -110,6 +110,42 @@ test("a ledger uniqueness conflict rolls back the vote instead of being mistaken
     await assert.rejects(recordArkasaVote({ guildId, voteId, discordUserId, votedAt: new Date() }));
     const vote = await prisma.woAVote.findUnique({ where: { externalVoteId: voteId } });
     assert.equal(vote, null);
+  } finally {
+    await prisma.$transaction([
+      prisma.woAVote.deleteMany({ where: { guildId } }),
+      prisma.woACommunityXpTransaction.deleteMany({ where: { guildId } }),
+      prisma.woACommunityProfile.deleteMany({ where: { guildId } })
+    ]);
+  }
+});
+
+test("a confirmed Top Games claim is counted separately and never awards XP", { skip: !databaseEnabled }, async () => {
+  const guildId = "test-guild-" + randomUUID();
+  const discordUserId = "test-user-" + randomUUID();
+  const username = "topgames-" + randomUUID().slice(0, 8);
+
+  try {
+    await setTopGamesUsername(guildId, discordUserId, username);
+    const pending = await createPendingTopGamesVote(guildId, discordUserId, username);
+    const beforeClaim = await getWoAVoteSummary(guildId, discordUserId);
+    assert.equal(beforeClaim.topGamesLifetime, 0);
+    assert.equal(beforeClaim.arkasaLifetime, 0);
+
+    await markTopGamesVoteClaimed(pending.externalVoteId);
+    const [summary, xpCount, storedVote] = await Promise.all([
+      getWoAVoteSummary(guildId, discordUserId),
+      prisma.woACommunityXpTransaction.count({ where: { guildId, userId: discordUserId } }),
+      prisma.woAVote.findUnique({ where: { externalVoteId: pending.externalVoteId } })
+    ]);
+
+    assert.equal(summary.topGamesLifetime, 1);
+    assert.equal(summary.arkasaLifetime, 0);
+    assert.equal(summary.topGamesUsername, username);
+    assert.ok(summary.topGamesNextAt instanceof Date);
+    assert.equal(xpCount, 0);
+    assert.equal(storedVote?.provider, "topgames");
+    assert.equal(storedVote?.verified, false);
+    assert.ok(storedVote?.providerClaimedAt instanceof Date);
   } finally {
     await prisma.$transaction([
       prisma.woAVote.deleteMany({ where: { guildId } }),
