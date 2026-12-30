@@ -259,6 +259,41 @@ export async function getCommunityLeaderboard(guildId: string, period: "lifetime
   });
 }
 
+export async function getCommunityVoterLeaderboard(guildId: string, period: "lifetime" | "month" | "week") {
+  const where = {
+    guildId,
+    verified: true,
+    discordUserId: { not: null as string | null },
+    ...(period === "lifetime" ? {} : { votedAt: { gte: currentPeriodStart(period) } })
+  };
+  const rows = await prisma.woAVote.groupBy({
+    by: ["discordUserId"],
+    where,
+    _count: { _all: true },
+    orderBy: { _count: { discordUserId: "desc" } },
+    take: 10
+  });
+  const userIds = rows.map(row => row.discordUserId).filter((id): id is string => Boolean(id));
+  const [names, profiles] = await Promise.all([
+    getNames(guildId, userIds),
+    prisma.woACommunityProfile.findMany({ where: { guildId, userId: { in: userIds } } })
+  ]);
+  const byUser = new Map(profiles.map(profile => [profile.userId, profile]));
+  return rows.flatMap(row => {
+    const userId = row.discordUserId;
+    if (!userId) return [];
+    const profile = byUser.get(userId);
+    const progress = getLevelProgress(profile?.totalXp ?? 0);
+    return [{
+      userId,
+      name: names.get(userId) ?? "WoA Member",
+      votes: row._count._all,
+      level: progress.level,
+      title: profile?.selectedTitle || progress.tier
+    }];
+  });
+}
+
 export async function getCommunityXpBreakdown(guildId: string, userId: string) {
   const rows = await prisma.woACommunityXpTransaction.groupBy({
     by: ["source"],
