@@ -100,20 +100,26 @@ async function checkTopGamesVote(interaction: ButtonInteraction) {
       await interaction.update(await buildWoAVotingPanel(guildId, userId, "🕒 Top Games has not made a vote available for that player name yet. Make sure you completed the vote, then try again."));
       return;
     }
-    if (status === "2" && !pending) {
-      await interaction.update(await buildWoAVotingPanel(guildId, userId, "ℹ️ Top Games reports this vote was already claimed. It was not added again."));
+    if (status === "2") {
+      if (pending) {
+        // Recover a prior claim whose HTTP response or database acknowledgement was interrupted.
+        await markTopGamesVoteClaimed(pending.externalVoteId);
+        await interaction.update(await buildWoAVotingPanel(guildId, userId, "✅ Top Games confirms your earlier vote claim. Your total has been reconciled."));
+      } else {
+        await interaction.update(await buildWoAVotingPanel(guildId, userId, "ℹ️ Top Games reports this vote was already claimed. It was not added again."));
+      }
       return;
     }
-    if (status !== "1" && status !== "2") throw new Error("Top Games returned an unexpected vote status.");
+    if (status !== "1") throw new Error("Top Games returned an unexpected vote status.");
     const pendingVote = pending ?? await createPendingTopGamesVote(guildId, userId, username);
     const claimResponse = await fetch(TOP_GAMES_API + "/claim-username?" + query, {
-      method: "POST",
+      method: "GET",
       signal: AbortSignal.timeout(8000),
       redirect: "error"
     });
     if (!claimResponse.ok) throw new Error("Top Games claim API returned HTTP " + claimResponse.status);
     const claim = (await claimResponse.text()).trim();
-    if (claim === "1" || (claim === "2" && pending)) {
+    if (claim === "1") {
       await markTopGamesVoteClaimed(pendingVote.externalVoteId);
       logInfo("Top Games vote claim confirmed.", { guildId, userId });
       await interaction.update(await buildWoAVotingPanel(guildId, userId, "✅ Top Games confirmed your vote. It has been added to your vote total."));
