@@ -66,6 +66,28 @@ test("an unlinked but signed vote is recorded without awarding XP", { skip: !dat
   }
 });
 
+test("an explicitly unverified provider vote is recorded but never awards XP", { skip: !databaseEnabled }, async () => {
+  const guildId = "test-guild-" + randomUUID();
+  const discordUserId = "test-user-" + randomUUID();
+  const voteId = "test-vote-" + randomUUID();
+
+  try {
+    const result = await recordArkasaVote({ guildId, voteId, discordUserId, votedAt: new Date(), verified: false });
+    const [vote, xpCount, profile] = await Promise.all([
+      prisma.woAVote.findUnique({ where: { externalVoteId: voteId } }),
+      prisma.woACommunityXpTransaction.count({ where: { guildId } }),
+      prisma.woACommunityProfile.findUnique({ where: { guildId_userId: { guildId, userId: discordUserId } } })
+    ]);
+
+    assert.deepEqual(result, { recorded: true, xpAwarded: 0 });
+    assert.equal(vote?.verified, false);
+    assert.equal(xpCount, 0);
+    assert.equal(profile, null);
+  } finally {
+    await prisma.woAVote.deleteMany({ where: { guildId } });
+  }
+});
+
 test("a ledger uniqueness conflict rolls back the vote instead of being mistaken for a duplicate", { skip: !databaseEnabled }, async () => {
   const guildId = "test-guild-" + randomUUID();
   const discordUserId = "test-user-" + randomUUID();
