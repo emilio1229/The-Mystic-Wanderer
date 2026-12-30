@@ -95,6 +95,14 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
 
       const guildId = env.allowedGuildIds[0] ?? env.guildIds[0];
       if (!guildId) return reply.code(503).send({ error: "No WoA guild is configured" });
+      if (eosId && !directDiscordId && !env.arkasaVoteApiKey) {
+        return reply.code(503).send({ error: "ARK ASA API key is not configured" });
+      }
+
+      const votedAt = new Date(vote.voted_at * 1000);
+      if (!Number.isFinite(votedAt.getTime())) {
+        return reply.code(400).send({ error: "Invalid vote timestamp" });
+      }
 
       try {
         // Transient API failures throw so the ranking site retries the webhook;
@@ -106,7 +114,7 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
           discordUserId,
           eosId,
           playerName: typeof vote.playername === "string" ? vote.playername : null,
-          votedAt: new Date(vote.voted_at * 1000)
+          votedAt
         });
         return reply.code(200).send({ ok: true, duplicate: !result.recorded, xpAwarded: result.xpAwarded });
       } catch (error) {
