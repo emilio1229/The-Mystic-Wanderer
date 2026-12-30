@@ -11,8 +11,8 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-# The app applies the Prisma schema itself at startup (see src/database/prisma.ts),
-# so the container's start command does not need to run db:push separately.
+# Production schema changes are applied explicitly through reviewed Prisma migrations.
+# Container startup only connects to PostgreSQL; it never runs schema synchronization.
 # Hosts can override the default command with `node dist/deploy-commands.js`
 # after the image is built if they need to register slash commands separately.
 CMD ["npm", "start"]
