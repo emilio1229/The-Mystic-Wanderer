@@ -45,7 +45,13 @@ export async function recordArkasaVote(input: {
     return { recorded: true, xpAwarded: Boolean(input.discordUserId) ? WOA_VOTE_XP : 0 };
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
-      return { recorded: false, xpAwarded: 0 };
+      // Only the unique provider vote ID proves this is a harmless webhook retry.
+      // Any other uniqueness conflict must surface so we never hide an integrity error.
+      const existingVote = await prisma.woAVote.findUnique({
+        where: { externalVoteId: input.voteId },
+        select: { id: true }
+      });
+      if (existingVote) return { recorded: false, xpAwarded: 0 };
     }
     throw error;
   }
