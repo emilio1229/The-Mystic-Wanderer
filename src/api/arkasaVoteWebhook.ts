@@ -25,8 +25,10 @@ async function resolveDiscordId(eosId: string | null, directDiscordId: string | 
       signal: AbortSignal.timeout(2500)
     });
     if (!response.ok) return null;
-    const data = await response.json() as { player?: { discord_id?: string } };
-    return data.player?.discord_id ?? null;
+    const data = await response.json() as { success?: boolean; linked?: boolean; player?: { discord_id?: string } };
+    if (data.success !== true || data.linked !== true) return null;
+    const discordId = data.player?.discord_id;
+    return typeof discordId === "string" && /^\d{17,20}$/.test(discordId) ? discordId : null;
   } catch {
     return null;
   }
@@ -78,7 +80,9 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
     if (payload.event === "test") return reply.code(200).send({ ok: true, test: true });
     if (payload.event !== "vote") return reply.code(200).send({ ok: true, ignored: true });
     const vote = payload.vote;
-    if (!vote || vote.id === undefined || !Number.isFinite(Number(vote.voted_at))) {
+    if (!vote || (typeof vote.id !== "string" && typeof vote.id !== "number") ||
+        String(vote.id).trim().length === 0 || typeof vote.voted_at !== "number" ||
+        !Number.isSafeInteger(vote.voted_at) || vote.voted_at <= 0) {
       return reply.code(400).send({ error: "Invalid vote payload" });
     }
     if (vote.verified === false) return reply.code(200).send({ ok: true, ignored: true, reason: "unverified vote" });
@@ -86,7 +90,7 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
     if (!guildId) return reply.code(503).send({ error: "No WoA guild is configured" });
 
     const eosId = typeof vote.eos_id === "string" ? vote.eos_id : null;
-    const directDiscordId = typeof vote.discord_id === "string" ? vote.discord_id : null;
+    const directDiscordId = typeof vote.discord_id === "string" && /^\d{17,20}$/.test(vote.discord_id) ? vote.discord_id : null;
     const discordUserId = await resolveDiscordId(eosId, directDiscordId);
     try {
       const result = await recordArkasaVote({
