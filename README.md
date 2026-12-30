@@ -192,11 +192,12 @@ npm run dev
 
 Database changes are applied through reviewed, additive migrations. The bot never changes the production schema during startup.
 
-For production, back up the database first, review the migration SQL, then run:
+Use separate PostgreSQL credentials in production:
 
-```bash
-npm run db:migrate:deploy
-```
+- `DATABASE_URL` — runtime account for the bot, restricted to the required data operations (SELECT / INSERT / UPDATE / DELETE); it should not own tables or have schema-changing privileges.
+- `DIRECT_DATABASE_URL` — migration-only account with the DDL privileges required to apply reviewed migrations. Prisma CLI uses this direct connection when it is configured.
+
+Before a production migration, create a provider backup and verify that it can be restored to a separate database. Review the SQL, then run `npm run db:migrate:deploy` with `DIRECT_DATABASE_URL` set. The bot process itself never applies migrations.
 
 For a disposable local development database only, `npm run db:push:dev` can synchronize the full schema. **Never point that command at production.**
 
