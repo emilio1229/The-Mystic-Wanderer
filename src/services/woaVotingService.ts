@@ -7,8 +7,6 @@ export async function recordArkasaVote(input: {
   guildId: string;
   voteId: string;
   discordUserId: string | null;
-  eosId: string | null;
-  playerName: string | null;
   votedAt: Date;
 }) {
   try {
@@ -18,8 +16,6 @@ export async function recordArkasaVote(input: {
           externalVoteId: input.voteId,
           guildId: input.guildId,
           discordUserId: input.discordUserId,
-          eosId: input.eosId,
-          playerName: input.playerName,
           votedAt: input.votedAt,
           verified: true
         }
