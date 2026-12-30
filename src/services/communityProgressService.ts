@@ -63,9 +63,7 @@ export function getLevelProgress(totalXp: number | bigint) {
 
 export function currentWoAVotingWeekStart(now = new Date()) {
   return DateTime.fromJSDate(now, { zone: "utc" })
-    .setZone("Europe/Paris")
     .startOf("week")
-    .toUTC()
     .toJSDate();
 }
 
