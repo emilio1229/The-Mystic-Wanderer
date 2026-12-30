@@ -145,6 +145,7 @@ test("the webhook rejects malformed provider vote IDs and non-boolean verificati
   await withWebhook(async app => {
     for (const vote of [
       { id: 42.5, discord_id: "123456789012345678", voted_at: Math.floor(Date.now() / 1000) },
+      { id: "vote-42", discord_id: "123456789012345678", voted_at: Math.floor(Date.now() / 1000) },
       { id: 42, discord_id: "123456789012345678", voted_at: Math.floor(Date.now() / 1000), verified: "false" }
     ]) {
       const body = JSON.stringify({ event: "vote", server: { slug: "thewizardsofark" }, vote });
