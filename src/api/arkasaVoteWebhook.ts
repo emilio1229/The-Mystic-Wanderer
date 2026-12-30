@@ -33,6 +33,7 @@ async function resolveDiscordId(eosId: string | null, directDiscordId: string | 
 }
 
 export function registerArkasaVoteWebhook(app: FastifyInstance) {
+  app.removeContentTypeParser("application/json");
   app.addContentTypeParser("application/json", { parseAs: "buffer" }, (_request, body, done) => {
     done(null, body);
   });
@@ -74,9 +75,10 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
     if (payload.event === "test") return reply.code(200).send({ ok: true, test: true });
     if (payload.event !== "vote") return reply.code(200).send({ ok: true, ignored: true });
     const vote = payload.vote;
-    if (!vote || vote.id === undefined || !Number.isFinite(Number(vote.voted_at)) || (vote.verified === false)) {
+    if (!vote || vote.id === undefined || !Number.isFinite(Number(vote.voted_at))) {
       return reply.code(400).send({ error: "Invalid vote payload" });
     }
+    if (vote.verified === false) return reply.code(200).send({ ok: true, ignored: true, reason: "unverified vote" });
     const guildId = env.allowedGuildIds[0] ?? env.guildIds[0];
     if (!guildId) return reply.code(503).send({ error: "No WoA guild is configured" });
 
