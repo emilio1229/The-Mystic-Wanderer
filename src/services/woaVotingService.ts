@@ -62,25 +62,3 @@ export async function getWoAVoteSummary(guildId: string, userId: string) {
   ]);
   return { lifetime, weekly };
 }
-
-export async function getWoAWeeklyVoterLeaderboard(guildId: string, limit = 10) {
-  const rows = await prisma.woAVote.groupBy({
-    by: ["discordUserId"],
-    where: { guildId, discordUserId: { not: null }, verified: true, votedAt: { gte: currentWoAVotingWeekStart() } },
-    _count: { _all: true },
-    orderBy: { _count: { discordUserId: "desc" } },
-    take: Math.max(1, Math.min(10, limit))
-  });
-  const userIds = rows.map(row => row.discordUserId).filter((id): id is string => Boolean(id));
-  if (!userIds.length) return [];
-  const members = await prisma.discordMember.findMany({
-    where: { guildId, discordUserId: { in: userIds } },
-    select: { discordUserId: true, displayName: true, username: true }
-  });
-  const names = new Map(members.map(member => [member.discordUserId, member.displayName || member.username]));
-  return rows.flatMap(row => row.discordUserId ? [{
-    userId: row.discordUserId,
-    name: names.get(row.discordUserId) ?? "WoA Member",
-    votes: row._count._all
-  }] : []);
-}
