@@ -9,6 +9,6 @@ export default defineConfig({
   // Keep client generation possible during Docker builds when runtime secrets
   // are intentionally unavailable. Database commands still require DATABASE_URL.
   datasource: {
-    url: process.env.DATABASE_URL ?? ""
+    url: process.env.DIRECT_DATABASE_URL ?? process.env.DATABASE_URL ?? ""
   }
 });
