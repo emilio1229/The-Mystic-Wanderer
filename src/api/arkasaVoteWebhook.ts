@@ -33,12 +33,15 @@ async function resolveDiscordId(eosId: string | null, directDiscordId: string | 
 }
 
 export function registerArkasaVoteWebhook(app: FastifyInstance) {
-  app.removeContentTypeParser("application/json");
-  app.addContentTypeParser("application/json", { parseAs: "buffer" }, (_request, body, done) => {
-    done(null, body);
-  });
+  // Fastify plugins are encapsulated: raw-body parsing is limited to this
+  // webhook and cannot change JSON handling for the bot's existing API routes.
+  app.register(async function arkasaVoteRoutes(scope) {
+    scope.removeContentTypeParser("application/json");
+    scope.addContentTypeParser("application/json", { parseAs: "buffer" }, (_request, body, done) => {
+      done(null, body);
+    });
 
-  app.post("/webhooks/arkasa/vote", async (request, reply) => {
+    scope.post("/webhooks/arkasa/vote", async (request, reply) => {
     if (!env.arkasaVoteWebhookSecret) {
       return reply.code(503).send({ error: "Voting webhook is not configured" });
     }
@@ -99,5 +102,6 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
       logError("ARK ASA vote webhook processing failed.", error);
       return reply.code(500).send({ error: "Vote processing failed" });
     }
+    });
   });
 }
