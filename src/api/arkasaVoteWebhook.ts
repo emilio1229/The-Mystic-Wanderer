@@ -6,15 +6,16 @@ import { logError } from "../utils/logger.js";
 
 type ArkasaVotePayload = {
   event?: string;
+  server?: { slug?: string };
   vote?: {
     id?: number | string;
-    playername?: string | null;
     eos_id?: string | null;
     discord_id?: string | null;
     voted_at?: number;
-    verified?: boolean;
   };
 };
+
+const WEBHOOK_BODY_LIMIT = 16 * 1024;
 
 async function resolveDiscordId(eosId: string | null, directDiscordId: string | null) {
   if (directDiscordId) return directDiscordId;
@@ -22,7 +23,8 @@ async function resolveDiscordId(eosId: string | null, directDiscordId: string | 
 
   const response = await fetch("https://arkasaserver.com/v1/players/eos/" + encodeURIComponent(eosId), {
     headers: { Authorization: "Bearer " + env.arkasaVoteApiKey },
-    signal: AbortSignal.timeout(2500)
+    signal: AbortSignal.timeout(2500),
+    redirect: "error"
   });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("ARK ASA player lookup returned HTTP " + response.status);
@@ -42,7 +44,7 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
       done(null, body);
     });
 
-    scope.post("/webhooks/arkasa/vote", async (request, reply) => {
+    scope.post({ url: "/webhooks/arkasa/vote", bodyLimit: WEBHOOK_BODY_LIMIT }, async (request, reply) => {
       if (!env.arkasaVoteWebhookSecret) {
         return reply.code(503).send({ error: "Voting webhook is not configured" });
       }
@@ -80,27 +82,38 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
       if (payload.event === "test") return reply.code(200).send({ ok: true, test: true });
       if (payload.event !== "vote") return reply.code(200).send({ ok: true, ignored: true });
 
+      if (typeof payload.server?.slug !== "string" ||
+          payload.server.slug.toLowerCase() !== env.arkasaServerSlug.toLowerCase()) {
+        return reply.code(403).send({ error: "Webhook server does not match configured WoA server" });
+      }
+
       const vote = payload.vote;
       if (!vote || (typeof vote.id !== "string" && typeof vote.id !== "number") ||
-          String(vote.id).trim().length === 0 || typeof vote.voted_at !== "number" ||
-          !Number.isSafeInteger(vote.voted_at) || vote.voted_at <= 0) {
+          String(vote.id).trim().length === 0 || String(vote.id).trim().length > 128 ||
+          typeof vote.voted_at !== "number" || !Number.isSafeInteger(vote.voted_at) || vote.voted_at <= 0) {
         return reply.code(400).send({ error: "Invalid vote payload" });
       }
 
-      const eosId = typeof vote.eos_id === "string" && /^[0-9a-f]{32}$/.test(vote.eos_id) ? vote.eos_id : null;
-      const directDiscordId = typeof vote.discord_id === "string" && /^\d{17,20}$/.test(vote.discord_id) ? vote.discord_id : null;
-      if (vote.verified === false || (!eosId && !directDiscordId)) {
+      const eosId = typeof vote.eos_id === "string" && /^[0-9a-f]{32}$/i.test(vote.eos_id)
+        ? vote.eos_id.toLowerCase()
+        : null;
+      const directDiscordId = typeof vote.discord_id === "string" && /^\d{17,20}$/.test(vote.discord_id)
+        ? vote.discord_id
+        : null;
+      if (!eosId && !directDiscordId) {
         return reply.code(200).send({ ok: true, ignored: true, reason: "vote is not verifiably linked" });
       }
 
-      const guildId = env.allowedGuildIds[0] ?? env.guildIds[0];
-      if (!guildId) return reply.code(503).send({ error: "No WoA guild is configured" });
+      const configuredGuilds = env.allowedGuildIds.length > 0 ? env.allowedGuildIds : env.guildIds;
+      if (!env.woaVotingGuildId || !configuredGuilds.includes(env.woaVotingGuildId)) {
+        return reply.code(503).send({ error: "WOA_VOTING_GUILD_ID must match a configured WoA guild" });
+      }
       if (eosId && !directDiscordId && !env.arkasaVoteApiKey) {
         return reply.code(503).send({ error: "ARK ASA API key is not configured" });
       }
 
       const votedAt = new Date(vote.voted_at * 1000);
-      if (!Number.isFinite(votedAt.getTime())) {
+      if (!Number.isFinite(votedAt.getTime()) || votedAt.getTime() > Date.now() + 5 * 60 * 1000) {
         return reply.code(400).send({ error: "Invalid vote timestamp" });
       }
 
@@ -109,11 +122,9 @@ export function registerArkasaVoteWebhook(app: FastifyInstance) {
         // a genuine 404 simply means there is no Discord identity to award.
         const discordUserId = await resolveDiscordId(eosId, directDiscordId);
         const result = await recordArkasaVote({
-          guildId,
-          voteId: String(vote.id),
+          guildId: env.woaVotingGuildId,
+          voteId: String(vote.id).trim(),
           discordUserId,
-          eosId,
-          playerName: typeof vote.playername === "string" ? vote.playername : null,
           votedAt
         });
         return reply.code(200).send({ ok: true, duplicate: !result.recorded, xpAwarded: result.xpAwarded });
