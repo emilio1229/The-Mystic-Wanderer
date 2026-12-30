@@ -37,7 +37,8 @@ export async function buildCommunityProgressHomeSummary(guildId: string, userId:
   return "**" + progress.tier + " · Level " + progress.level + "**\n" +
     "✦ " + xp(data.profile.totalXp) + " lifetime\n" +
     bar + " **" + progress.percent + "%** to " + "Level " + (progress.level + 1) + "\n" +
-    "This month: **" + xp(data.monthlyXp) + "** · Monthly rank: **" + (data.monthlyRank ? "#" + data.monthlyRank : "Unranked") + "**";
+    "This month: **" + xp(data.monthlyXp) + "** · Monthly rank: **" + (data.monthlyRank ? "#" + data.monthlyRank : "Unranked") + "**\n" +
+    "🗳️ Verified votes this week: **" + data.voteSummary.weekly + "**";
 }
 
 async function profileView(guildId: string, userId: string, viewerId: string) {
@@ -59,7 +60,9 @@ async function profileView(guildId: string, userId: string, viewerId: string) {
       { name: "🌙 Monthly XP", value: xp(data.monthlyXp), inline: true },
       { name: "📅 Weekly XP", value: xp(data.weeklyXp), inline: true },
       { name: "🎖️ Progress Tier", value: p.tier, inline: true },
-      { name: "📜 Selected Title", value: title, inline: true }
+      { name: "📜 Selected Title", value: title, inline: true },
+      { name: "🗳️ Lifetime Votes", value: String(data.voteSummary.lifetime), inline: true },
+      { name: "📅 Votes This Week", value: String(data.voteSummary.weekly), inline: true }
     )
     .setFooter({ text: "Wizards of Ark • WoA Community Profile" });
   if (data.avatarUrl) embed.setThumbnail(data.avatarUrl);
@@ -115,7 +118,7 @@ async function statisticsView(guildId: string, userId: string) {
     getCommunityProfile(guildId, userId),
     getCommunityXpBreakdown(guildId, userId)
   ]);
-  const sourceNames: Record<string, string> = { message: "Community Messages", reaction: "Reactions Received" };
+  const sourceNames: Record<string, string> = { message: "Community Messages", reaction: "Reactions Received", vote: "Verified Server Votes" };
   const lines = breakdown.length
     ? breakdown.map(item => "• **" + (sourceNames[item.source] || item.source) + "** — " + xp(item.xp) + " across " + item.awards + " awards").join("\n")
     : "No XP activity has been recorded yet.";
