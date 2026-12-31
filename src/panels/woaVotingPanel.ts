@@ -1,12 +1,10 @@
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, type Interaction
 } from "discord.js";
-import { env } from "../config/env.js";
-import { createTopGamesVoteTicket } from "../services/topGamesVoteBridge.js";
 import { getWoAVoteSummary, WOA_VOTE_XP } from "../services/woaVotingService.js";
 
 const PANEL_ID = "woa:realm:voting";
-const TOP_GAMES_VOTE_URL = "https://top-games.net/arksa/vote/thewizardsofark";
+const TOP_GAMES_VOTE_URL = "https://top-games.net/arksa/thewizardsofark";
 const ARKASA_URL = "https://arkasaserver.com/server/thewizardsofark";
 
 function nextVoteLine(date: Date | null) {
@@ -15,17 +13,13 @@ function nextVoteLine(date: Date | null) {
 
 export async function buildWoAVotingPanel(guildId: string, userId: string, username: string, notice?: string) {
   const summary = await getWoAVoteSummary(guildId, userId);
-  const ticket = createTopGamesVoteTicket(guildId, userId, username);
-  const topGamesVoteUrl = env.publicBaseUrl
-    ? env.publicBaseUrl + "/vote/topgames?ticket=" + encodeURIComponent(ticket)
-    : TOP_GAMES_VOTE_URL;
 
   const embed = new EmbedBuilder()
     .setColor(0x542080)
     .setAuthor({ name: "✦ WIZARDS OF ARK  /  COMMUNITY SUPPORT" })
     .setTitle("🗳️ SUPPORT WIZARDS OF ARK")
     .setDescription(
-      "Every vote helps WoA grow. Your two voting sites are tracked separately, each with its own two-hour cooldown.\n\n" +
+      "Every vote helps WoA grow. Your two voting sites are shown below.\n\n" +
       "**ARK ASA SERVER RANKINGS**\n" +
       "✦ Lifetime votes: **" + summary.lifetime + "** • This UTC week: **" + summary.weekly + "**\n" +
       "⏳ Vote again in: " + nextVoteLine(summary.arkasaNextAt) + "\n" +
@@ -36,17 +30,17 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, usern
       (notice ? "\n\n" + notice : "")
     )
     .addFields({
-      name: "Top Games vote tracking",
-      value: "Use the personal vote link and enter your Discord username exactly as shown in the vote page. Only a successful Top Games API check and claim counts toward the leaderboard. Top Games votes do not award Community XP."
+      name: "Top Games voting",
+      value: "Opens the official Wizards of Ark listing on Top Games. This button is link-only; votes are not credited to the WoA leaderboard or awarded Community XP unless reliable vote verification becomes available."
     })
-    .setFooter({ text: "Independent two-hour cooldowns • Top Games vote links are personal; do not share them" });
+    .setFooter({ text: "Support WoA • Vote on both listing sites" });
 
   return {
     embeds: [embed],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setLabel("Vote on ARK ASA Rankings").setStyle(ButtonStyle.Link).setURL(ARKASA_URL),
-        new ButtonBuilder().setLabel("Vote on Top Games").setStyle(ButtonStyle.Link).setURL(topGamesVoteUrl)
+        new ButtonBuilder().setLabel("Vote on Top Games").setStyle(ButtonStyle.Link).setURL(TOP_GAMES_VOTE_URL)
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setCustomId(PANEL_ID + ":refresh").setLabel("🔄 Refresh").setStyle(ButtonStyle.Secondary),
