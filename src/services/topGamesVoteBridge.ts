@@ -40,8 +40,8 @@ export function verifyTopGamesVoteTicket(ticket: string, now = Date.now()): Tick
 
   try {
     const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as Partial<TicketPayload>;
-    if (typeof payload.guildId !== "string" || !/^\\d{17,20}$/.test(payload.guildId) ||
-        typeof payload.userId !== "string" || !/^\\d{17,20}$/.test(payload.userId) ||
+    if (typeof payload.guildId !== "string" || !/^\d{17,20}$/.test(payload.guildId) ||
+        typeof payload.userId !== "string" || !/^\d{17,20}$/.test(payload.userId) ||
         typeof payload.username !== "string" || !/^[a-z0-9._]{2,32}$/i.test(payload.username) ||
         typeof payload.expiresAt !== "number" || !Number.isSafeInteger(payload.expiresAt) ||
         payload.expiresAt <= now || payload.expiresAt > now + TICKET_TTL_MS + 60_000 ||
@@ -75,7 +75,7 @@ async function requestTopGamesCode(endpoint: "check" | "claim-username", usernam
   if (!response.ok) throw new Error("Top Games rejected the vote verification request.");
 
   // Top Games' username API returns: 0 = no vote, 1 = unclaimed vote, 2 = already claimed.
-  const match = body.match(/^["']?([012])["']?$/) ?? body.match(/"code"\\s*:\\s*["']?([012])["']?/);
+  const match = body.match(/^["']?([012])["']?$/) ?? body.match(/"code"\s*:\s*["']?([012])["']?/);
   if (!match) throw new Error("Top Games returned an unrecognized vote response.");
   return Number(match[1]) as 0 | 1 | 2;
 }
