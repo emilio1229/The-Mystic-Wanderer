@@ -6,11 +6,11 @@ import { createTopGamesVoteTicket } from "../services/topGamesVoteBridge.js";
 import { getWoAVoteSummary, WOA_VOTE_XP } from "../services/woaVotingService.js";
 
 const PANEL_ID = "woa:realm:voting";
-const TOP_GAMES_URL = "https://top-games.net/arksa/thewizardsofark";
+const TOP_GAMES_VOTE_URL = "https://top-games.net/arksa/vote/thewizardsofark";
 const ARKASA_URL = "https://arkasaserver.com/server/thewizardsofark";
 
 function nextVoteLine(date: Date | null) {
-  return date ? "Available <t:" + Math.floor(date.getTime() / 1000) + ":R> (<t:" + Math.floor(date.getTime() / 1000) + ":t>)" : "**Ready to vote**";
+  return date ? "<t:" + Math.floor(date.getTime() / 1000) + ":R>" : "**Ready now**";
 }
 
 export async function buildWoAVotingPanel(guildId: string, userId: string, notice?: string) {
@@ -18,7 +18,7 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, notic
   const ticket = createTopGamesVoteTicket(guildId, userId);
   const topGamesBridgeUrl = env.publicBaseUrl
     ? env.publicBaseUrl + "/vote/topgames/" + ticket
-    : TOP_GAMES_URL;
+    : TOP_GAMES_VOTE_URL;
 
   const embed = new EmbedBuilder()
     .setColor(0x542080)
@@ -28,11 +28,11 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, notic
       "Every vote helps WoA grow. Your two voting sites are tracked separately, each with its own two-hour cooldown.\n\n" +
       "**ARK ASA SERVER RANKINGS**\n" +
       "✦ Lifetime votes: **" + summary.lifetime + "** • This UTC week: **" + summary.weekly + "**\n" +
-      "⏳ Next vote: " + nextVoteLine(summary.arkasaNextAt) + "\n" +
+      "⏳ Vote again in: " + nextVoteLine(summary.arkasaNextAt) + "\n" +
       "✧ Each verified vote earns **" + WOA_VOTE_XP + " Community XP** when your Discord/player account is linked.\n\n" +
       "**TOP GAMES**\n" +
       "✦ Lifetime successful votes: **" + summary.topGamesLifetime + "**\n" +
-      "⏳ Next vote: " + nextVoteLine(summary.topGamesNextAt) +
+      "⏳ Vote again in: " + nextVoteLine(summary.topGamesNextAt) +
       (notice ? "\n\n" + notice : "")
     )
     .addFields({

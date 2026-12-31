@@ -24,7 +24,7 @@ interface TopGamesBridgeQuery {
   phase?: string;
 }
 
-const TOP_GAMES_URL = "https://top-games.net/arksa/thewizardsofark";
+const TOP_GAMES_VOTE_URL = "https://top-games.net/arksa/vote/thewizardsofark";
 
 function parseRoleIds(value?: string) {
   return value
@@ -60,7 +60,7 @@ function topGamesBridgeHtml(ticket: string) {
 <h1>Cast your vote for WoA</h1>
 <p>Vote on Top Games and this page will automatically watch for the site's confirmation. No player-name linking and no manual check button.</p>
 <div class="steps"><strong>How it works</strong><br>1. Open Top Games below (it opens in a new tab).<br>2. Complete the vote on Top Games.<br>3. Leave this page open. Your WoA vote total updates as soon as the site confirms it.</div>
-<a class="vote" id="voteLink" href="${TOP_GAMES_URL}" target="_blank" rel="noopener noreferrer" aria-disabled="true">Checking vote eligibility…</a>
+<a class="vote" id="voteLink" href="${TOP_GAMES_VOTE_URL}" target="_blank" rel="noopener noreferrer" aria-disabled="true">Checking vote eligibility…</a>
 <div class="status" id="status" role="status" aria-live="polite">Checking whether this connection is ready to vote…</div>
 <div class="fine">Top Games verifies votes by network address. A shared connection can only be credited once per two-hour window. Do not share this personal vote link.</div>
 </main>
