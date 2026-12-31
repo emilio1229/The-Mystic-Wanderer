@@ -17,7 +17,7 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, usern
   const summary = await getWoAVoteSummary(guildId, userId);
   const ticket = createTopGamesVoteTicket(guildId, userId, username);
   const topGamesVoteUrl = env.publicBaseUrl
-    ? env.publicBaseUrl + "/vote/topgames/" + ticket
+    ? env.publicBaseUrl + "/vote/topgames?ticket=" + encodeURIComponent(ticket)
     : TOP_GAMES_VOTE_URL;
 
   const embed = new EmbedBuilder()
