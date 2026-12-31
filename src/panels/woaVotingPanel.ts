@@ -2,6 +2,7 @@ import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, type Interaction
 } from "discord.js";
 import { env } from "../config/env.js";
+import { createTopGamesVoteTicket } from "../services/topGamesVoteBridge.js";
 import { getWoAVoteSummary, WOA_VOTE_XP } from "../services/woaVotingService.js";
 
 const PANEL_ID = "woa:realm:voting";
@@ -12,8 +13,12 @@ function nextVoteLine(date: Date | null) {
   return date ? "<t:" + Math.floor(date.getTime() / 1000) + ":R>" : "**Ready now**";
 }
 
-export async function buildWoAVotingPanel(guildId: string, userId: string, notice?: string) {
+export async function buildWoAVotingPanel(guildId: string, userId: string, username: string, notice?: string) {
   const summary = await getWoAVoteSummary(guildId, userId);
+  const ticket = createTopGamesVoteTicket(guildId, userId, username);
+  const topGamesVoteUrl = env.publicBaseUrl
+    ? env.publicBaseUrl + "/vote/topgames/" + ticket
+    : TOP_GAMES_VOTE_URL;
 
   const embed = new EmbedBuilder()
     .setColor(0x542080)
@@ -32,7 +37,7 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, notic
     )
     .addFields({
       name: "Top Games vote tracking",
-      value: "This button opens the actual Top Games vote page directly. Automatic vote verification is not yet confirmed, so Top Games clicks are not counted as votes and do not award Community XP."
+      value: "Use the personal vote link and enter your Discord username exactly as shown in the vote page. Only a successful Top Games API check and claim counts toward the leaderboard. Top Games votes do not award Community XP."
     })
     .setFooter({ text: "Independent two-hour cooldowns • Top Games vote links are personal; do not share them" });
 
@@ -41,7 +46,7 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, notic
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setLabel("Vote on ARK ASA Rankings").setStyle(ButtonStyle.Link).setURL(ARKASA_URL),
-        new ButtonBuilder().setLabel("Vote on Top Games").setStyle(ButtonStyle.Link).setURL(TOP_GAMES_VOTE_URL)
+        new ButtonBuilder().setLabel("Vote on Top Games").setStyle(ButtonStyle.Link).setURL(topGamesVoteUrl)
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setCustomId(PANEL_ID + ":refresh").setLabel("🔄 Refresh").setStyle(ButtonStyle.Secondary),
@@ -59,9 +64,9 @@ export async function handleWoAVotingPanel(interaction: Interaction) {
   }
   if (interaction.customId === PANEL_ID + ":open") {
     // Replace the existing ephemeral Realm panel instead of creating a second message.
-    await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id));
+    await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id, interaction.user.username));
     return true;
   }
-  await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id));
+  await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id, interaction.user.username));
   return true;
 }
