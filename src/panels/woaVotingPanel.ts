@@ -2,7 +2,6 @@ import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, type Interaction
 } from "discord.js";
 import { env } from "../config/env.js";
-import { createTopGamesVoteTicket } from "../services/topGamesVoteBridge.js";
 import { getWoAVoteSummary, WOA_VOTE_XP } from "../services/woaVotingService.js";
 
 const PANEL_ID = "woa:realm:voting";
@@ -15,10 +14,6 @@ function nextVoteLine(date: Date | null) {
 
 export async function buildWoAVotingPanel(guildId: string, userId: string, notice?: string) {
   const summary = await getWoAVoteSummary(guildId, userId);
-  const ticket = createTopGamesVoteTicket(guildId, userId);
-  const topGamesBridgeUrl = env.publicBaseUrl
-    ? env.publicBaseUrl + "/vote/topgames/" + ticket
-    : TOP_GAMES_VOTE_URL;
 
   const embed = new EmbedBuilder()
     .setColor(0x542080)
@@ -36,10 +31,8 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, notic
       (notice ? "\n\n" + notice : "")
     )
     .addFields({
-      name: "Automatic Top Games tracking",
-      value: env.publicBaseUrl
-        ? "No username linking and no manual check. Open the WoA vote page, launch Top Games from there, and complete your vote. Keep the WoA page open; it detects the verified vote and updates your total automatically. Top Games verifies by network address, so a shared connection can only be credited once per two-hour window. Top Games votes do not award Community XP."
-        : "Top Games is temporarily link-only because the WoA public vote bridge URL is unavailable. No unverified vote will be counted. Top Games votes do not award Community XP."
+      name: "Top Games vote tracking",
+      value: "This button opens the actual Top Games vote page directly. Automatic vote verification is not yet confirmed, so Top Games clicks are not counted as votes and do not award Community XP."
     })
     .setFooter({ text: "Independent two-hour cooldowns • Top Games vote links are personal; do not share them" });
 
@@ -48,7 +41,7 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, notic
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setLabel("Vote on ARK ASA Rankings").setStyle(ButtonStyle.Link).setURL(ARKASA_URL),
-        new ButtonBuilder().setLabel("Vote on Top Games").setStyle(ButtonStyle.Link).setURL(topGamesBridgeUrl)
+        new ButtonBuilder().setLabel("Vote on Top Games").setStyle(ButtonStyle.Link).setURL(TOP_GAMES_VOTE_URL)
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setCustomId(PANEL_ID + ":refresh").setLabel("🔄 Refresh").setStyle(ButtonStyle.Secondary),
