@@ -13,6 +13,8 @@ function readCommaSeparatedList(name: string): string[] {
   return configured ?? [];
 }
 
+const railwayDomain = readEnv("RAILWAY_PUBLIC_DOMAIN").replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+
 export const env = {
   token: readEnv("TOKEN"),
   clientId: readEnv("CLIENT_ID"),
@@ -22,6 +24,7 @@ export const env = {
   apiKey: readEnv("API_KEY"),
   arkasaVoteApiKey: readEnv("ARKASA_VOTE_API_KEY"),
   topGamesApiKey: readEnv("TOP_GAMES_API_KEY"),
+  publicBaseUrl: railwayDomain ? "https://" + railwayDomain : "",
   arkasaServerSlug: readEnv("ARKASA_SERVER_SLUG") || "thewizardsofark",
   woaVotingGuildId: readEnv("WOA_VOTING_GUILD_ID"),
   openAiApiKey: readEnv("OPENAI_API_KEY"),
