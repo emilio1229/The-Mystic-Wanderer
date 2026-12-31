@@ -84,7 +84,7 @@ export async function hasTopGamesVoteFromIp(ip: string) {
     throw new Error("Top Games returned an unreadable vote-check response.");
   }
 
-  if (response.status >= 500 || payload.code === undefined) {
+  if (response.status === 401 || response.status === 403 || response.status >= 500 || payload.code === undefined) {
     throw new Error("Top Games vote-check API is temporarily unavailable.");
   }
 
