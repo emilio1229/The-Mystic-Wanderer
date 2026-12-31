@@ -58,7 +58,8 @@ export async function handleWoAVotingPanel(interaction: Interaction) {
     return true;
   }
   if (interaction.customId === PANEL_ID + ":open") {
-    await interaction.reply({ ...await buildWoAVotingPanel(interaction.guildId, interaction.user.id), flags: MessageFlags.Ephemeral });
+    // Replace the existing ephemeral Realm panel instead of creating a second message.
+    await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id));
     return true;
   }
   await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id));
