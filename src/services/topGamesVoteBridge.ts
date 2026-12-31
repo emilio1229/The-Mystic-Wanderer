@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { env } from "../config/env.js";
 import { prisma } from "../database/prisma.js";
 
@@ -17,7 +17,6 @@ function sign(value: string) {
   return createHmac("sha256", env.token).update(value).digest("base64url");
 }
 
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export function createTopGamesVoteTicket(guildId: string, userId: string, username: string, now = Date.now()) {
   const payload: TicketPayload = {
