@@ -1,11 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
-import { isIP } from "node:net";
 import Fastify from "fastify";
 import { env } from "../config/env.js";
 import { discordDirectoryService } from "../services/discordDirectoryService.js";
 import {
   hasRecentTopGamesVoteForUser,
-  hasTopGamesVoteFromIp,
+  getTopGamesVoteStatus,
   recordVerifiedTopGamesVote,
   verifyTopGamesVoteTicket
 } from "../services/topGamesVoteBridge.js";
@@ -40,8 +39,11 @@ function isValidApiKey(candidate: string): boolean {
   return expected.length === provided.length && timingSafeEqual(expected, provided);
 }
 
-function topGamesBridgeHtml(ticket: string) {
+function topGamesBridgeHtml(ticket: string, username: string) {
   const statusPath = "/vote/topgames/" + ticket + "/status";
+  const safeUsername = username.replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  })[character] ?? character);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -50,7 +52,7 @@ function topGamesBridgeHtml(ticket: string) {
 <meta name="referrer" content="no-referrer">
 <title>WoA • Top Games Vote</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#38205e 0,#171020 48%,#0d0a12 100%);font-family:Inter,system-ui,-apple-system,sans-serif;color:#f5edff}.card{width:min(100%,520px);padding:30px;border:1px solid #8c62b866;border-radius:22px;background:#171020eF;box-shadow:0 24px 80px #0009}.eyebrow{color:#c59bff;font-size:12px;font-weight:800;letter-spacing:.18em}.sigil{font-size:28px;margin:12px 0;color:#d6b5ff}h1{font-size:28px;line-height:1.12;margin:8px 0 14px}p{color:#c9bfd4;line-height:1.6}.steps{padding:14px 16px;border-radius:14px;background:#251a31;color:#e4d9f0;line-height:1.7}.vote{display:block;text-align:center;margin-top:20px;padding:15px 18px;border-radius:12px;background:linear-gradient(110deg,#7b3ec4,#b14da8);color:white;font-weight:800;text-decoration:none}.vote[aria-disabled=true]{opacity:.45;pointer-events:none}.status{margin-top:18px;padding:14px;border:1px solid #6e5485;border-radius:12px;color:#e7d8fa;line-height:1.5}.fine{font-size:12px;color:#a99bb6;margin-top:16px}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#38205e 0,#171020 48%,#0d0a12 100%);font-family:Inter,system-ui,-apple-system,sans-serif;color:#f5edff}.card{width:min(100%,520px);padding:30px;border:1px solid #8c62b866;border-radius:22px;background:#171020ef;box-shadow:0 24px 80px #0009}.eyebrow{color:#c59bff;font-size:12px;font-weight:800;letter-spacing:.18em}.sigil{font-size:28px;margin:12px 0;color:#d6b5ff}h1{font-size:28px;line-height:1.12;margin:8px 0 14px}p{color:#c9bfd4;line-height:1.6}.steps{padding:14px 16px;border-radius:14px;background:#251a31;color:#e4d9f0;line-height:1.7}.username{display:inline-block;padding:5px 10px;border-radius:8px;background:#38234d;color:#fff;font-weight:800}.vote{display:block;text-align:center;margin-top:20px;padding:15px 18px;border-radius:12px;background:linear-gradient(110deg,#7b3ec4,#b14da8);color:white;font-weight:800;text-decoration:none}.vote[aria-disabled=true]{opacity:.45;pointer-events:none}.status{margin-top:18px;padding:14px;border:1px solid #6e5485;border-radius:12px;color:#e7d8fa;line-height:1.5}.fine{font-size:12px;color:#a99bb6;margin-top:16px}
 </style>
 </head>
 <body>
@@ -58,72 +60,44 @@ function topGamesBridgeHtml(ticket: string) {
 <div class="eyebrow">WIZARDS OF ARK • COMMUNITY SUPPORT</div>
 <div class="sigil">✦ ✧ ✦</div>
 <h1>Cast your vote for WoA</h1>
-<p>Vote on Top Games and this page will automatically watch for the site's confirmation. No player-name linking and no manual check button.</p>
-<div class="steps"><strong>How it works</strong><br>1. Open Top Games below (it opens in a new tab).<br>2. Complete the vote on Top Games.<br>3. Leave this page open. Your WoA vote total updates as soon as the site confirms it.</div>
-<a class="vote" id="voteLink" href="${TOP_GAMES_VOTE_URL}" target="_blank" rel="noopener noreferrer" aria-disabled="true">Checking vote eligibility…</a>
-<div class="status" id="status" role="status" aria-live="polite">Checking whether this connection is ready to vote…</div>
-<div class="fine">Top Games verifies votes by network address. A shared connection can only be credited once per two-hour window. Do not share this personal vote link.</div>
+<p>Your vote is linked to your Discord account through the username below. Enter it exactly on the Top Games vote page.</p>
+<div class="steps"><strong>Your Top Games username</strong><br><span class="username">${safeUsername}</span><br><br><strong>How it works</strong><br>1. Open Top Games below.<br>2. Enter the exact username shown above in its optional username field.<br>3. Complete the vote and keep this page open. The bot checks and claims the vote automatically.</div>
+<a class="vote" id="voteLink" href="${TOP_GAMES_VOTE_URL}" target="_blank" rel="noopener noreferrer">Open Top Games Vote ↗</a>
+<div class="status" id="status" role="status" aria-live="polite">Ready when you are. Complete the vote in the new tab.</div>
+<div class="fine">Only a vote confirmed and successfully claimed by Top Games is counted. A username cannot be credited twice for the same vote.</div>
 </main>
 <script>
 const statusBox=document.getElementById("status");
 const voteLink=document.getElementById("voteLink");
 const statusUrl="${statusPath}";
-let polling=false;
-let finished=false;
-let pollCount=0;
-async function check(phase){
-  const response=await fetch(statusUrl+"?phase="+phase,{cache:"no-store",credentials:"same-origin"});
-  if(!response.ok)throw new Error("Vote verification is temporarily unavailable.");
+let polling=false,finished=false,pollCount=0;
+async function check(){
+  const response=await fetch(statusUrl+"?phase=poll",{cache:"no-store",credentials:"same-origin"});
+  if(!response.ok)throw new Error("Top Games verification is temporarily unavailable. Nothing has been counted.");
   return response.json();
-}
-function enableVote(message){
-  voteLink.setAttribute("aria-disabled","false");
-  voteLink.textContent="Open Top Games Vote ↗";
-  statusBox.textContent=message;
-}
-async function initialize(){
-  try{
-    const result=await check("baseline");
-    if(result.status==="ready"){
-      enableVote("Ready to vote. Open Top Games in the new tab, finish the vote, and keep this page open. We'll detect it automatically.");
-      return;
-    }
-    if(result.status==="cooldown"){
-      statusBox.textContent="Your last Top Games vote is already recorded. The next WoA vote becomes available after the two-hour cooldown.";
-      voteLink.textContent="Vote cooldown active";
-      return;
-    }
-    if(result.status==="recent_vote"){
-      statusBox.textContent="Top Games already sees a recent vote from this network. To prevent a false credit or duplicate, WoA will not count it as a new vote. Try again after the site's two-hour cooldown.";
-      voteLink.textContent="Recent network vote detected";
-      return;
-    }
-    throw new Error("Top Games verification is not ready.");
-  }catch(error){
-    statusBox.textContent=error.message||"Top Games verification is temporarily unavailable. Nothing has been counted.";
-    voteLink.setAttribute("aria-disabled","false");
-    voteLink.textContent="Open Top Games Vote ↗";
-  }
 }
 async function poll(){
   if(!polling||finished)return;
   pollCount++;
   try{
-    const result=await check("poll");
+    const result=await check();
     if(result.status==="confirmed"){
       finished=true;
-      statusBox.textContent="✦ Vote confirmed! Your Top Games total has been updated automatically. You can close this page.";
+      statusBox.textContent="✦ Vote confirmed and claimed! Your Top Games total has been updated. You can close this page.";
       voteLink.textContent="Vote confirmed ✓";
       return;
     }
-    if(result.status==="network_cooldown"){
+    if(result.status==="cooldown"){
       finished=true;
-      statusBox.textContent="Top Games detected a recent vote from this network, but it was already counted. No duplicate was added.";
+      statusBox.textContent="Your vote is already recorded for this two-hour window. No duplicate was added.";
       return;
     }
-    if(result.status==="unavailable"){
-      throw new Error("Top Games verification is temporarily unavailable. Nothing was counted.");
+    if(result.status==="already_claimed"){
+      finished=true;
+      statusBox.textContent="Top Games reports this username's vote was already claimed. It was not added again.";
+      return;
     }
+    if(result.status==="unavailable")throw new Error("Top Games verification is temporarily unavailable. Nothing has been counted.");
     statusBox.textContent="Waiting for Top Games to confirm your vote… This page checks automatically.";
   }catch(error){
     finished=true;
@@ -132,18 +106,17 @@ async function poll(){
   }
   if(pollCount>=60){
     finished=true;
-    statusBox.textContent="Still waiting for confirmation. If you completed the vote, refresh this WoA page and check your total. No unverified vote was counted.";
+    statusBox.textContent="Still waiting for confirmation. Refresh Support WoA to check your total. No unverified vote was counted.";
     return;
   }
   window.setTimeout(poll,10000);
 }
 voteLink.addEventListener("click",()=>{
-  if(voteLink.getAttribute("aria-disabled")==="true"||polling||finished)return;
+  if(polling||finished)return;
   polling=true;
-  statusBox.textContent="Top Games opened in a new tab. Complete the vote there; this page is now checking automatically.";
+  statusBox.textContent="Top Games opened in a new tab. Enter the exact Discord username shown above, complete the vote, and leave this page open.";
   window.setTimeout(poll,10000);
 });
-initialize();
 </script>
 </body>
 </html>`;
@@ -164,7 +137,7 @@ export function buildApiServer() {
       .header("X-Content-Type-Options", "nosniff")
       .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
       .type("text/html; charset=utf-8")
-      .send(topGamesBridgeHtml(request.params.ticket));
+      .send(topGamesBridgeHtml(request.params.ticket, identity.username));
   });
 
   app.get<{ Params: TopGamesBridgeParams; Querystring: TopGamesBridgeQuery }>(
@@ -172,30 +145,30 @@ export function buildApiServer() {
     async (request, reply) => {
       const identity = verifyTopGamesVoteTicket(request.params.ticket);
       if (!identity) return reply.code(404).send({ status: "expired" });
-      if (!isIP(request.ip)) return reply.code(400).send({ status: "unavailable" });
 
       try {
-        if (request.query.phase === "baseline") {
-          const recentUserVote = await hasRecentTopGamesVoteForUser(identity.guildId, identity.userId);
-          if (recentUserVote) return { status: "cooldown" };
-          const recentNetworkVote = await hasTopGamesVoteFromIp(request.ip);
-          return { status: recentNetworkVote ? "recent_vote" : "ready" };
-        }
-
         if (request.query.phase !== "poll") {
           return reply.code(400).send({ status: "invalid_phase" });
         }
 
         const recentUserVote = await hasRecentTopGamesVoteForUser(identity.guildId, identity.userId);
-        if (recentUserVote) return { status: "confirmed" };
+        if (recentUserVote) return { status: "cooldown" };
 
-        const providerConfirmed = await hasTopGamesVoteFromIp(request.ip);
-        if (!providerConfirmed) return { status: "waiting" };
+        const providerStatus = await getTopGamesVoteStatus(identity.username);
+        if (providerStatus === 0) return { status: "waiting" };
+        if (providerStatus === 2) return { status: "already_claimed" };
 
-        const recorded = await recordVerifiedTopGamesVote(identity.guildId, identity.userId, request.ip);
-        return { status: recorded.recorded ? "confirmed" : "network_cooldown" };
+        const recorded = await recordVerifiedTopGamesVote(
+          identity.guildId,
+          identity.userId,
+          identity.username
+        );
+        if (recorded.recorded) return { status: "confirmed" };
+        if (recorded.reason === "user_cooldown") return { status: "cooldown" };
+        if (recorded.reason === "already_claimed") return { status: "already_claimed" };
+        return { status: "waiting" };
       } catch (error) {
-        logError("Top Games automatic vote verification failed.", error, { guildId: identity.guildId });
+        logError("Top Games username vote verification failed.", error, { guildId: identity.guildId });
         return reply.code(503).send({ status: "unavailable" });
       }
     }
