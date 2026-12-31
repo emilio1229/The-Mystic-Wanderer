@@ -1,14 +1,14 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { isIP } from "node:net";
+import { randomUUID } from "node:crypto";
 import { env } from "../config/env.js";
 import { prisma } from "../database/prisma.js";
 
-const TOP_GAMES_API = "https://api.top-games.net/v1/votes/check-ip";
+const TOP_GAMES_API = "https://api.top-games.net/v1/votes/";
 const TICKET_TTL_MS = 30 * 60 * 1000;
 
 type TicketPayload = {
   guildId: string;
   userId: string;
+  username: string;
   expiresAt: number;
   nonce: string;
 };
@@ -17,10 +17,13 @@ function sign(value: string) {
   return createHmac("sha256", env.token).update(value).digest("base64url");
 }
 
-export function createTopGamesVoteTicket(guildId: string, userId: string, now = Date.now()) {
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+
+export function createTopGamesVoteTicket(guildId: string, userId: string, username: string, now = Date.now()) {
   const payload: TicketPayload = {
     guildId,
     userId,
+    username,
     expiresAt: now + TICKET_TTL_MS,
     nonce: randomBytes(12).toString("hex")
   };
@@ -38,8 +41,9 @@ export function verifyTopGamesVoteTicket(ticket: string, now = Date.now()): Tick
 
   try {
     const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as Partial<TicketPayload>;
-    if (typeof payload.guildId !== "string" || !/^\d{17,20}$/.test(payload.guildId) ||
-        typeof payload.userId !== "string" || !/^\d{17,20}$/.test(payload.userId) ||
+    if (typeof payload.guildId !== "string" || !/^\\d{17,20}$/.test(payload.guildId) ||
+        typeof payload.userId !== "string" || !/^\\d{17,20}$/.test(payload.userId) ||
+        typeof payload.username !== "string" || !/^[a-z0-9._]{2,32}$/i.test(payload.username) ||
         typeof payload.expiresAt !== "number" || !Number.isSafeInteger(payload.expiresAt) ||
         payload.expiresAt <= now || payload.expiresAt > now + TICKET_TTL_MS + 60_000 ||
         typeof payload.nonce !== "string" || !/^[a-f0-9]{24}$/.test(payload.nonce)) {
@@ -49,6 +53,36 @@ export function verifyTopGamesVoteTicket(ticket: string, now = Date.now()): Tick
   } catch {
     return null;
   }
+}
+
+async function requestTopGamesCode(endpoint: "check" | "claim-username", username: string) {
+  if (!env.topGamesApiKey) throw new Error("Top Games API key is not configured.");
+  if (!/^[a-z0-9._]{2,32}$/i.test(username)) throw new Error("The Discord username is not valid for Top Games.");
+
+  const query = new URLSearchParams({
+    server_token: env.topGamesApiKey,
+    playername: username
+  });
+  const response = await fetch(TOP_GAMES_API + endpoint + "?" + query.toString(), {
+    signal: AbortSignal.timeout(8000),
+    redirect: "error",
+    headers: { Accept: "text/plain, application/json" }
+  });
+  const body = (await response.text()).trim();
+
+  if (response.status === 401 || response.status === 403 || response.status >= 500) {
+    throw new Error("Top Games vote API is temporarily unavailable.");
+  }
+  if (!response.ok) throw new Error("Top Games rejected the vote verification request.");
+
+  // Top Games' username API returns: 0 = no vote, 1 = unclaimed vote, 2 = already claimed.
+  const match = body.match(/^["']?([012])["']?$/) ?? body.match(/"code"\\s*:\\s*["']?([012])["']?/);
+  if (!match) throw new Error("Top Games returned an unrecognized vote response.");
+  return Number(match[1]) as 0 | 1 | 2;
+}
+
+export async function getTopGamesVoteStatus(username: string) {
+  return requestTopGamesCode("check", username);
 }
 
 export async function hasRecentTopGamesVoteForUser(guildId: string, userId: string, now = new Date()) {
@@ -65,74 +99,36 @@ export async function hasRecentTopGamesVoteForUser(guildId: string, userId: stri
   });
 }
 
-export async function hasTopGamesVoteFromIp(ip: string) {
-  if (!env.topGamesApiKey) throw new Error("Top Games API key is not configured.");
-  if (!isIP(ip)) throw new Error("The request did not include a valid client IP.");
-
-  const query = "server_token=" + encodeURIComponent(env.topGamesApiKey) +
-    "&ip=" + encodeURIComponent(ip);
-  const response = await fetch(TOP_GAMES_API + "?" + query, {
-    signal: AbortSignal.timeout(8000),
-    redirect: "error",
-    headers: { Accept: "application/json" }
-  });
-
-  let payload: { code?: number | string };
-  try {
-    payload = await response.json() as { code?: number | string };
-  } catch {
-    throw new Error("Top Games returned an unreadable vote-check response.");
+export async function recordVerifiedTopGamesVote(guildId: string, userId: string, username: string, votedAt = new Date()) {
+  if (await hasRecentTopGamesVoteForUser(guildId, userId, votedAt)) {
+    return { recorded: false as const, reason: "user_cooldown" as const };
   }
 
-  if (response.status === 401 || response.status === 403 || response.status >= 500 || payload.code === undefined) {
-    throw new Error("Top Games vote-check API is temporarily unavailable.");
-  }
+  const status = await getTopGamesVoteStatus(username);
+  if (status === 0) return { recorded: false as const, reason: "waiting" as const };
+  if (status === 2) return { recorded: false as const, reason: "already_claimed" as const };
 
-  return Number(payload.code) === 200;
-}
-
-export async function recordVerifiedTopGamesVote(guildId: string, userId: string, ip: string, votedAt = new Date()) {
-  if (!isIP(ip)) throw new Error("The request did not include a valid client IP.");
-
-  // Keep no raw IP address. The keyed hash is only used to enforce Top-Games' IP cooldown.
-  const ipHash = createHmac("sha256", env.token).update("topgames-ip:" + ip).digest("hex");
-  const cooldownStart = new Date(votedAt.getTime() - 2 * 60 * 60 * 1000);
-  const recentNetworkVote = await prisma.woAVote.findFirst({
-    where: {
-      guildId,
+  const externalVoteId = "topgames:" + randomUUID();
+  await prisma.woAVote.create({
+    data: {
+      externalVoteId,
       provider: "topgames",
-      providerUsername: ipHash,
-      votedAt: { gte: cooldownStart }
-    },
-    select: { id: true }
-  });
-  if (recentNetworkVote) return { recorded: false as const, reason: "network_cooldown" as const };
-
-  // A two-hour bucket gives a deterministic unique key for concurrent polls.
-  // The rolling database check above enforces the actual two-hour cooldown.
-  const bucket = Math.floor(votedAt.getTime() / (2 * 60 * 60 * 1000));
-  const externalVoteId = "topgames:" + createHash("sha256")
-    .update(guildId + ":" + ipHash + ":" + bucket)
-    .digest("hex");
-
-  try {
-    await prisma.woAVote.create({
-      data: {
-        externalVoteId,
-        provider: "topgames",
-        providerUsername: ipHash,
-        guildId,
-        discordUserId: userId,
-        votedAt,
-        verified: true,
-        providerClaimedAt: votedAt
-      }
-    });
-    return { recorded: true as const, reason: "recorded" as const };
-  } catch (error) {
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
-      return { recorded: false as const, reason: "already_counted" as const };
+      providerUsername: username,
+      guildId,
+      discordUserId: userId,
+      votedAt,
+      verified: false
     }
-    throw error;
+  });
+
+  const claimStatus = await requestTopGamesCode("claim-username", username);
+  if (claimStatus !== 1) {
+    return { recorded: false as const, reason: claimStatus === 2 ? "already_claimed" as const : "claim_failed" as const };
   }
+
+  await prisma.woAVote.updateMany({
+    where: { externalVoteId, provider: "topgames", providerClaimedAt: null },
+    data: { verified: true, providerClaimedAt: votedAt }
+  });
+  return { recorded: true as const, reason: "recorded" as const };
 }
