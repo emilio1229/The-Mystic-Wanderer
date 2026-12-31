@@ -15,11 +15,8 @@ interface DiscordDirectoryQuery {
   roleIds?: string;
 }
 
-interface TopGamesBridgeParams {
-  ticket: string;
-}
-
 interface TopGamesBridgeQuery {
+  ticket?: string;
   phase?: string;
 }
 
@@ -40,7 +37,7 @@ function isValidApiKey(candidate: string): boolean {
 }
 
 function topGamesBridgeHtml(ticket: string, username: string) {
-  const statusPath = "/vote/topgames/" + ticket + "/status";
+  const statusPath = "/vote/topgames/status?ticket=" + encodeURIComponent(ticket);
   const safeUsername = username.replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
   })[character] ?? character);
@@ -127,8 +124,9 @@ export function buildApiServer() {
 
   app.get("/health", async () => ({ ok: true }));
 
-  app.get<{ Params: TopGamesBridgeParams }>("/vote/topgames/:ticket", async (request, reply) => {
-    const identity = verifyTopGamesVoteTicket(request.params.ticket);
+  app.get<{ Querystring: TopGamesBridgeQuery }>("/vote/topgames", async (request, reply) => {
+    const ticket = request.query.ticket ?? "";
+    const identity = verifyTopGamesVoteTicket(ticket);
     if (!identity) return reply.code(404).type("text/plain").send("This personal vote link has expired. Refresh Support WoA to get a new one.");
 
     return reply
@@ -137,13 +135,13 @@ export function buildApiServer() {
       .header("X-Content-Type-Options", "nosniff")
       .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
       .type("text/html; charset=utf-8")
-      .send(topGamesBridgeHtml(request.params.ticket, identity.username));
+      .send(topGamesBridgeHtml(ticket, identity.username));
   });
 
-  app.get<{ Params: TopGamesBridgeParams; Querystring: TopGamesBridgeQuery }>(
-    "/vote/topgames/:ticket/status",
+  app.get<{ Querystring: TopGamesBridgeQuery }>(
+    "/vote/topgames/status",
     async (request, reply) => {
-      const identity = verifyTopGamesVoteTicket(request.params.ticket);
+      const identity = verifyTopGamesVoteTicket(request.query.ticket ?? "");
       if (!identity) return reply.code(404).send({ status: "expired" });
 
       try {
