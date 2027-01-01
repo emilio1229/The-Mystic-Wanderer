@@ -1,64 +1,14 @@
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { env } from "../config/env.js";
 import { prisma } from "../database/prisma.js";
 import { SingleFlight } from "../utils/singleFlight.js";
 
 const TOP_GAMES_API = "https://api.top-games.net/v1/votes/";
-const TICKET_TTL_MS = 30 * 60 * 1000;
 const topGamesVoteFlights = new SingleFlight();
-
-type TicketPayload = {
-  guildId: string;
-  userId: string;
-  username: string;
-  expiresAt: number;
-  nonce: string;
-};
 
 function isValidTopGamesUsername(value: string) {
   return value.length >= 2 && value.length <= 64 &&
     value.trim().length >= 2 && !Array.from(value).some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127);
-}
-
-function sign(value: string) {
-  return createHmac("sha256", env.topGamesTicketSecret).update(value).digest("base64url");
-}
-
-
-export function createTopGamesVoteTicket(guildId: string, userId: string, username: string, now = Date.now()) {
-  const payload: TicketPayload = {
-    guildId,
-    userId,
-    username,
-    expiresAt: now + TICKET_TTL_MS,
-    nonce: randomBytes(12).toString("hex")
-  };
-  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  return encoded + "." + sign(encoded);
-}
-
-export function verifyTopGamesVoteTicket(ticket: string, now = Date.now()): TicketPayload | null {
-  const [encoded, signature, extra] = ticket.split(".");
-  if (!encoded || !signature || extra !== undefined) return null;
-
-  const expected = Buffer.from(sign(encoded));
-  const provided = Buffer.from(signature);
-  if (expected.length !== provided.length || !timingSafeEqual(expected, provided)) return null;
-
-  try {
-    const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as Partial<TicketPayload>;
-    if (typeof payload.guildId !== "string" || !/^\d{17,20}$/.test(payload.guildId) ||
-        typeof payload.userId !== "string" || !/^\d{17,20}$/.test(payload.userId) ||
-        typeof payload.username !== "string" || !isValidTopGamesUsername(payload.username) ||
-        typeof payload.expiresAt !== "number" || !Number.isSafeInteger(payload.expiresAt) ||
-        payload.expiresAt <= now || payload.expiresAt > now + TICKET_TTL_MS + 60_000 ||
-        typeof payload.nonce !== "string" || !/^[a-f0-9]{24}$/.test(payload.nonce)) {
-      return null;
-    }
-    return payload as TicketPayload;
-  } catch {
-    return null;
-  }
 }
 
 async function requestTopGamesCode(endpoint: "check" | "claim-username", username: string) {
@@ -81,9 +31,9 @@ async function requestTopGamesCode(endpoint: "check" | "claim-username", usernam
   }
   if (!response.ok) throw new Error("Top Games rejected the vote verification request.");
 
-  // Top Games' username API returns: 0 = no vote, 1 = unclaimed vote, 2 = already claimed.
-  const match = body.match(/^[\"']?([012])[\"']?$/) ??
-    body.match(/"(?:code|claimed|status)"\s*:\s*[\"']?([012])[\"']?/);
+  // Top Games username API: 0 = no unclaimed vote, 1 = unclaimed vote, 2 = already claimed.
+  const match = body.match(/^["']?([012])["']?$/) ??
+    body.match(/"(?:code|claimed|status)"\s*:\s*["']?([012])["']?/);
   if (!match) throw new Error("Top Games returned an unrecognized vote response.");
   return Number(match[1]) as 0 | 1 | 2;
 }
@@ -130,6 +80,9 @@ async function performVerifiedTopGamesVote(guildId: string, userId: string, user
 
   const claimStatus = await requestTopGamesCode("claim-username", username);
   if (claimStatus !== 1) {
+    await prisma.woAVote.deleteMany({
+      where: { externalVoteId, provider: "topgames", providerClaimedAt: null }
+    });
     return { recorded: false as const, reason: claimStatus === 2 ? "already_claimed" as const : "claim_failed" as const };
   }
 
@@ -141,8 +94,9 @@ async function performVerifiedTopGamesVote(guildId: string, userId: string, user
 }
 
 /**
- * Coalesce simultaneous polls for the same Discord identity in this process.
- * The provider claim remains the source of truth; this prevents local request races.
+ * Coalesce simultaneous checks for the same Discord identity in this process.
+ * The provider's successful claim is the source of truth; the local cooldown
+ * prevents duplicate claims from repeated panel refreshes.
  */
 export function recordVerifiedTopGamesVote(guildId: string, userId: string, username: string, votedAt = new Date()) {
   return topGamesVoteFlights.run(guildId + ":" + userId, () =>
