@@ -626,11 +626,12 @@ function realmCodexHome() {
   const embed = new EmbedBuilder().setColor(0x542080)
     .setAuthor({ name: "✦ WIZARDS OF ARK  /  FIELD GUIDE" })
     .setTitle("📚 THE REALM CODEX")
-    .setDescription("*A quick guide to the community systems and adventures of WoA.*\n\nChoose a subject below. For your interactive tools, open **/realm**.")
+    .setDescription("*A quick guide to the community systems, tools and adventures of WoA.*\n\nChoose a subject below. Open **/realm** for your private player hub.")
     .addFields(
+      { name: "🧙 THE MYSTIC WANDERER", value: "Your WoA Discord companion. Learn what the bot does, how to open its panels and what an @mention does.", inline: false },
       { name: "🔮 ARCANE REALM", value: "Your Wizard, PvE Trials, Familiars, Chronicle, equipment, Sigils and Arcane Codex.", inline: false },
       { name: "🎟️ COMMUNITY EVENTS", value: "Giveaways, weekly hunts and community gatherings. Each live post contains its own entry, proof or RSVP instructions.", inline: false },
-      { name: "🧭 YOUR WOA JOURNEY", value: "Community profile, XP, achievements, titles, personal statistics and Astral Selection.", inline: false },
+      { name: "🧭 YOUR WOA JOURNEY", value: "Community profile, XP, achievements, titles, personal statistics, voting and Astral Selection.", inline: false },
       { name: "🪄 RUNEBOUND MERCHANT", value: "Approved creature, equipment and item pricing, calculators and merchant requirements.", inline: false }
     )
     .setFooter({ text: "CODEX OF THE REALM  ✦  KNOWLEDGE IS POWER" });
@@ -642,6 +643,7 @@ function realmCodexHome() {
     ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       button("🏆 Events", `${REALM_PREFIX}:codex:events`),
+      button("🧙 The Wanderer", `${REALM_PREFIX}:codex:wanderer`),
       button("◀ Chronicles", `${REALM_PREFIX}:menu:chronicles`, ButtonStyle.Secondary)
     )
   ] };
@@ -660,6 +662,10 @@ function realmCodexSection(section: string) {
     bounties: {
       title: "📜 CODEX • WEEKLY HUNTS",
       description: "**What it is:** A community challenge posted on the Hunt Board.\n\n**How to participate:** Open **/realm → Events & Raffles → Hunt Board**, review the active targets, required stats and any bonus objective.\n\n**Before you hunt:** Read the original bounty announcement for eligibility, proof and turn-in instructions. Requirements can vary between hunts."
+    },
+    wanderer: {
+      title: "🧙 CODEX • THE MYSTIC WANDERER",
+      description: "**What I am:** The official Wizards of Ark Discord companion. I guide players to the Realm Portal, community systems, RuneBound references and the Arcane Realm.\n\n**Player command:** Use **/realm** to open your private player hub. Its sections include My WoA Journey, Arcane Realm, Merchant & Trade, Events & Rituals, Support WoA and the Realm Codex.\n\n**Staff command:** **/council** is restricted to authorized Council members and contains administrative controls.\n\n**Direct @mention:** In a Council-approved summon channel, a direct mention displays the informational player guide. It does not open a panel. The current summon handler is administrator-gated.\n\n**Community appearances:** The Wanderer may occasionally share light-hearted banter, recognition or mystery messages, but only in channels and schedules configured by the Council. It does not post freely across the server.\n\n**Voting:** ARK ASA Server Rankings votes earn 10 Community XP only after provider verification and Discord account matching. Top Games remains link-only until reliable player-identity verification is supported. Clicking a vote link is never proof of a vote.\n\n**Progression:** Arcane Realm RPG progress is separate from WoA Community XP and ARK progression. Player panels are not a way to inspect another member's private progress."
     },
     events: {
       title: "🏆 CODEX • COMMUNITY EVENTS",
