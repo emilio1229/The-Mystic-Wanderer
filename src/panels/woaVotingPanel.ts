@@ -135,13 +135,15 @@ export async function handleWoAVotingPanel(interaction: Interaction) {
       return true;
     }
 
+    await interaction.deferUpdate();
+    let notice: string;
     try {
       const result = await recordVerifiedTopGamesVote(
         interaction.guildId,
         interaction.user.id,
         summary.topGamesUsername
       );
-      const notice = result.recorded
+      notice = result.recorded
         ? "✅ Top Games confirmed and claimed your vote. Your lifetime total has been updated."
         : result.reason === "user_cooldown"
           ? "⏳ Your last verified Top Games vote is already recorded. Please wait for the displayed cooldown."
@@ -150,14 +152,10 @@ export async function handleWoAVotingPanel(interaction: Interaction) {
             : result.reason === "claim_failed"
               ? "Top Games found a vote but did not confirm the claim. Nothing was counted; please try again shortly."
               : "Top Games has not found an unclaimed vote for this username yet. Complete the vote, then check again. Nothing was counted.";
-      await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id, notice));
     } catch {
-      await interaction.update(await buildWoAVotingPanel(
-        interaction.guildId,
-        interaction.user.id,
-        "Top Games could not be reached or returned an unexpected response. Nothing was counted; please try again later."
-      ));
+      notice = "Top Games could not be reached or returned an unexpected response. Nothing was counted; please try again later.";
     }
+    await interaction.editReply(await buildWoAVotingPanel(interaction.guildId, interaction.user.id, notice));
     return true;
   }
 
