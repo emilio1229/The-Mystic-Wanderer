@@ -109,11 +109,11 @@ export async function handleWoAVotingPanel(interaction: Interaction) {
       .setTitle("Top Games Username");
     const input = new TextInputBuilder()
       .setCustomId("username")
-       .setLabel("Your exact Top Games player username")
+      .setLabel("Your exact Top Games player username")
       .setPlaceholder("Enter the username shown on Top Games")
       .setStyle(TextInputStyle.Short)
       .setRequired(true)
-       .setMinLength(2)
+      .setMinLength(2)
       .setMaxLength(64);
     if (summary.topGamesUsername) input.setValue(summary.topGamesUsername);
     modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
