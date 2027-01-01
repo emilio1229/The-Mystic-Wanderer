@@ -73,9 +73,9 @@ export async function handleWoAVotingPanel(interaction: Interaction) {
       return true;
     }
     const username = interaction.fields.getTextInputValue("username").trim();
-    if (!/^[a-z0-9._]{2,32}$/i.test(username)) {
+    if (username.length < 2 || username.length > 64 || username.trim().length < 2 || /[\\u0000-\\u001f\\u007f]/u.test(username)) {
       await interaction.reply({
-        content: "That username format is not supported. Enter 2–32 letters, numbers, periods, or underscores exactly as it appears on Top Games.",
+        content: "Enter your exact Top Games player username (2–64 characters). Control characters are not allowed.",
         flags: MessageFlags.Ephemeral
       });
       return true;
@@ -109,12 +109,12 @@ export async function handleWoAVotingPanel(interaction: Interaction) {
       .setTitle("Top Games Username");
     const input = new TextInputBuilder()
       .setCustomId("username")
-      .setLabel("Your exact Top Games player username")
+       .setLabel("Your exact Top Games player username")
       .setPlaceholder("Enter the username shown on Top Games")
       .setStyle(TextInputStyle.Short)
       .setRequired(true)
-      .setMinLength(2)
-      .setMaxLength(32);
+       .setMinLength(2)
+      .setMaxLength(64);
     if (summary.topGamesUsername) input.setValue(summary.topGamesUsername);
     modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
     await interaction.showModal(modal);
