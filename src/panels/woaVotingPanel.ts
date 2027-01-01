@@ -24,16 +24,16 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, notic
     .setAuthor({ name: "✦ WIZARDS OF ARK  /  COMMUNITY SUPPORT" })
     .setTitle("🗳️ SUPPORT WIZARDS OF ARK")
     .setDescription(
-      "Every vote helps WoA grow. Your two voting sites are shown below.\\n\\n" +
-      "**ARK ASA SERVER RANKINGS**\\n" +
-      "✦ Lifetime votes: **" + summary.lifetime + "** • This UTC week: **" + summary.weekly + "**\\n" +
-      "⏳ Vote again in: " + nextVoteLine(summary.arkasaNextAt) + "\\n" +
-      "✧ Each verified vote earns **" + WOA_VOTE_XP + " Community XP** when your Discord/player account is linked.\\n\\n" +
-      "**TOP GAMES**\\n" +
-      "✦ Username: **" + (topGamesUsername ?? "Not set") + "**\\n" +
-      "✦ Lifetime successful votes: **" + summary.topGamesLifetime + "**\\n" +
+      "Every vote helps WoA grow. Your two voting sites are shown below.\n\n" +
+      "**ARK ASA SERVER RANKINGS**\n" +
+      "✦ Lifetime votes: **" + summary.lifetime + "** • This UTC week: **" + summary.weekly + "**\n" +
+      "⏳ Vote again in: " + nextVoteLine(summary.arkasaNextAt) + "\n" +
+      "✧ Each verified vote earns **" + WOA_VOTE_XP + " Community XP** when your Discord/player account is linked.\n\n" +
+      "**TOP GAMES**\n" +
+      "✦ Username: **" + (topGamesUsername ?? "Not set") + "**\n" +
+      "✦ Lifetime successful votes: **" + summary.topGamesLifetime + "**\n" +
       "⏳ Vote again in: " + nextVoteLine(summary.topGamesNextAt) +
-      (notice ? "\\n\\n" + notice : "")
+      (notice ? "\n\n" + notice : "")
     )
     .addFields({
       name: "Top Games vote tracking",
