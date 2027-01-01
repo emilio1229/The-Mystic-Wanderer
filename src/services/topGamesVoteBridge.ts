@@ -13,6 +13,11 @@ type TicketPayload = {
   nonce: string;
 };
 
+function isValidTopGamesUsername(value: string) {
+  return value.length >= 2 && value.length <= 64 &&
+    value.trim().length >= 2 && !/[\\u0000-\\u001f\\u007f]/u.test(value);
+}
+
 function sign(value: string) {
   return createHmac("sha256", env.token).update(value).digest("base64url");
 }
@@ -42,7 +47,7 @@ export function verifyTopGamesVoteTicket(ticket: string, now = Date.now()): Tick
     const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as Partial<TicketPayload>;
     if (typeof payload.guildId !== "string" || !/^\d{17,20}$/.test(payload.guildId) ||
         typeof payload.userId !== "string" || !/^\d{17,20}$/.test(payload.userId) ||
-        typeof payload.username !== "string" || !/^[a-z0-9._]{2,32}$/i.test(payload.username) ||
+        typeof payload.username !== "string" || !isValidTopGamesUsername(payload.username) ||
         typeof payload.expiresAt !== "number" || !Number.isSafeInteger(payload.expiresAt) ||
         payload.expiresAt <= now || payload.expiresAt > now + TICKET_TTL_MS + 60_000 ||
         typeof payload.nonce !== "string" || !/^[a-f0-9]{24}$/.test(payload.nonce)) {
@@ -56,7 +61,7 @@ export function verifyTopGamesVoteTicket(ticket: string, now = Date.now()): Tick
 
 async function requestTopGamesCode(endpoint: "check" | "claim-username", username: string) {
   if (!env.topGamesApiKey) throw new Error("Top Games API key is not configured.");
-  if (!/^[a-z0-9._]{2,32}$/i.test(username)) throw new Error("The Discord username is not valid for Top Games.");
+  if (!isValidTopGamesUsername(username)) throw new Error("The Top Games player username is not valid.");
 
   const query = new URLSearchParams({
     server_token: env.topGamesApiKey,
