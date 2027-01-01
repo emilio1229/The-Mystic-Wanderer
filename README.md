@@ -7,7 +7,7 @@ The Mystic Wanderer is the official Wizards of Ark (WoA) Discord companion. It b
 ## ✨ What It Does
 
 - 🔮 **Realm Panel** — Private player hub for My WoA Journey, Community XP, achievements, titles, personal statistics, Astral Selection, Sigils, giveaways, bounties, events, rewards and leaderboards.
-- 🗳️ **Support WoA** — Voting links and verified vote tracking. Eligible ARK ASA Server Rankings votes can earn 10 Community XP after provider verification and account linking. Top Games opens the official WoA listing directly. Players can link their Top Games username, vote on Top Games, then use the private panel to check and claim a provider-confirmed vote. Top Games totals are tracked separately and never award Community XP.
+- 🗳️ **Support WoA** — Voting links and verified vote tracking. Eligible ARK ASA Server Rankings votes can earn 10 Community XP after provider verification and account linking. Top Games opens the official WoA voting page directly. Players can link their Top Games username, vote on Top Games, then use the private panel to check and claim a provider-confirmed vote. Top Games totals are tracked separately and never award Community XP.
 - 🧙 **The Mystic Wanderer** — Occasional, Council-configured community appearances and an informational @mention guide in approved summon channels.
 - 🏛️ **High Council Panel** — Private admin controls for managing WoA community systems.
 - 💎 **Sigils** — Balances, daily rewards, transaction history, and redemptions.
