@@ -66,7 +66,7 @@ function buildHelpResponse() {
       { name: "🔮 ARCANE REALM", value: "Create a Wizard, choose a class, equip gear and spells, collect Familiars, enter PvE Trials and follow the five-chapter Chronicle. Arcane progression is separate from Community XP and ARK progression.", inline: false },
       { name: "🪄 MERCHANT & CODEX", value: "Use RuneBound calculators and approved pricing guides, browse trader references, and read the Realm Codex for player instructions.", inline: false },
       { name: "🎟️ EVENTS & RITUALS", value: "Find giveaways, weekly hunts and community gatherings. Follow each live post for its entry, proof or RSVP instructions.", inline: false },
-      { name: "🗳️ SUPPORT WOA", value: "Open the voting panel from /realm. Eligible ARK ASA Server Rankings votes earn 10 Community XP only after provider verification and account matching. Top Games is currently link-only; unverified clicks never earn XP.", inline: false },
+      { name: "🗳️ SUPPORT WOA", value: "Open the voting panel from /realm. Eligible ARK ASA Server Rankings votes earn 10 Community XP only after provider verification and account matching. Top Games votes are checked and claimed through the provider API after players return to the private panel; they never award Community XP.", inline: false },
       { name: "🏛️ COUNCIL", value: "**/council** is for authorized staff only. Occasional Wanderer appearances are limited to channels and schedules configured by the Council.", inline: false }
     )
     .setFooter({ text: "The Wizards of Ark  ✦  Your journey begins with /realm" });
