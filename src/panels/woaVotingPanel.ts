@@ -73,7 +73,7 @@ export async function handleWoAVotingPanel(interaction: Interaction) {
       return true;
     }
     const username = interaction.fields.getTextInputValue("username").trim();
-    if (username.length < 2 || username.length > 64 || username.trim().length < 2 || /[\\u0000-\\u001f\\u007f]/u.test(username)) {
+    if (username.length < 2 || username.length > 64 || username.trim().length < 2 || Array.from(username).some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)) {
       await interaction.reply({
         content: "Enter your exact Top Games player username (2–64 characters). Control characters are not allowed.",
         flags: MessageFlags.Ephemeral
