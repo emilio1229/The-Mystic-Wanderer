@@ -13,7 +13,6 @@ function readCommaSeparatedList(name: string): string[] {
   return configured ?? [];
 }
 
-const railwayDomain = readEnv("RAILWAY_PUBLIC_DOMAIN").replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 
 export const env = {
   token: readEnv("TOKEN"),
@@ -24,8 +23,6 @@ export const env = {
   apiKey: readEnv("API_KEY"),
   arkasaVoteApiKey: readEnv("ARKASA_VOTE_API_KEY"),
   topGamesApiKey: readEnv("TOP_GAMES_API_KEY"),
-  topGamesTicketSecret: readEnv("TOP_GAMES_TICKET_SECRET"),
-  publicBaseUrl: railwayDomain ? "https://" + railwayDomain : "",
   arkasaServerSlug: readEnv("ARKASA_SERVER_SLUG") || "thewizardsofark",
   woaVotingGuildId: readEnv("WOA_VOTING_GUILD_ID"),
   openAiApiKey: readEnv("OPENAI_API_KEY"),
@@ -64,9 +61,6 @@ export function assertRuntimeEnv() {
     throw new Error("Missing required environment variable: API_KEY");
   }
 
-  if (env.topGamesApiKey && env.topGamesTicketSecret.length < 32) {
-    throw new Error("TOP_GAMES_TICKET_SECRET must contain at least 32 characters when Top Games voting is enabled.");
-  }
 }
 
 export function assertDatabaseEnv() {
