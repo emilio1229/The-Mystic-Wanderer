@@ -7,7 +7,7 @@ The Mystic Wanderer is the official Wizards of Ark (WoA) Discord companion. It b
 ## ✨ What It Does
 
 - 🔮 **Realm Panel** — Private player hub for My WoA Journey, Community XP, achievements, titles, personal statistics, Astral Selection, Sigils, giveaways, bounties, events, rewards and leaderboards.
-- 🗳️ **Support WoA** — Voting links and verified vote tracking. Eligible ARK ASA Server Rankings votes can earn 10 Community XP after provider verification and account linking. Top Games remains link-only until reliable player-identity verification is available.
+- 🗳️ **Support WoA** — Voting links and verified vote tracking. Eligible ARK ASA Server Rankings votes can earn 10 Community XP after provider verification and account linking. Top Games opens the official WoA listing directly. Players can link their Top Games username, vote on Top Games, then use the private panel to check and claim a provider-confirmed vote. Top Games totals are tracked separately and never award Community XP.
 - 🧙 **The Mystic Wanderer** — Occasional, Council-configured community appearances and an informational @mention guide in approved summon channels.
 - 🏛️ **High Council Panel** — Private admin controls for managing WoA community systems.
 - 💎 **Sigils** — Balances, daily rewards, transaction history, and redemptions.
@@ -251,7 +251,7 @@ ARK ASA vote polling configuration (only enable after the additive migration is 
 - `ARKASA_SERVER_SLUG` — WoA listing slug; defaults to `thewizardsofark`.
 - `ARKASA_VOTE_API_KEY` — private API key from the ARK ASA Server Rankings dashboard. The bot polls verified votes every 30 seconds and resolves linked EOS IDs to Discord accounts.
 
-The poller stores its `last_id` cursor in the existing PostgreSQL database, records provider vote IDs idempotently, and awards **10 Community XP** only when a vote is verified, unclaimed, within the provider's two-hour reward window, and linked to a Discord account. It claims the provider vote only after the XP transaction commits; failed provider claims are retried without awarding XP twice. Votes without a verified Discord identity never receive XP. The current ARK ASA integration uses authenticated provider polling; it does not depend on a webhook. Top Games remains a voting link only until it can provide reliable player-identity verification. Never award XP for a button click, redirect, or unverified vote.
+The poller stores its `last_id` cursor in the existing PostgreSQL database, records provider vote IDs idempotently, and awards **10 Community XP** only when a vote is verified, unclaimed, within the provider's two-hour reward window, and linked to a Discord account. It claims the provider vote only after the XP transaction commits; failed provider claims are retried without awarding XP twice. Votes without a verified Discord identity never receive XP. The current ARK ASA integration uses authenticated provider polling; it does not depend on a webhook. Top Games uses the provider's username check-and-claim API after a player returns to the private voting panel and requests verification. A vote is recorded only after Top Games reports an unclaimed vote and confirms the claim; clicks and redirects are never counted. The username is self-declared and is not proof of ownership of a Top Games account, so Top Games totals remain separate from Discord identity rewards and never award Community XP. The Top Games listing permits one vote every two hours; keep the bot's cooldown aligned with the provider.
 
 ---
 
