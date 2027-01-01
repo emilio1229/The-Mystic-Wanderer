@@ -4,7 +4,6 @@ import { env } from "../config/env.js";
 import { discordDirectoryService } from "../services/discordDirectoryService.js";
 import {
   hasRecentTopGamesVoteForUser,
-  getTopGamesVoteStatus,
   recordVerifiedTopGamesVote,
   verifyTopGamesVoteTicket
 } from "../services/topGamesVoteBridge.js";
@@ -20,7 +19,7 @@ interface TopGamesBridgeQuery {
   phase?: string;
 }
 
-const TOP_GAMES_VOTE_URL = "https://top-games.net/arksa/vote/thewizardsofark";
+const TOP_GAMES_VOTE_URL = "https://top-games.net/arksa/thewizardsofark";
 
 function parseRoleIds(value?: string) {
   return value
@@ -37,7 +36,7 @@ function isValidApiKey(candidate: string): boolean {
 }
 
 function topGamesBridgeHtml(ticket: string, username: string) {
-  const statusPath = "/vote/topgames/status?ticket=" + encodeURIComponent(ticket);
+  const statusPath = "/vote/topgames/status?ticket=" + encodeURIComponent(ticket) + "&phase=poll";
   const safeUsername = username.replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
   })[character] ?? character);
@@ -69,7 +68,7 @@ const voteLink=document.getElementById("voteLink");
 const statusUrl="${statusPath}";
 let polling=false,finished=false,pollCount=0;
 async function check(){
-  const response=await fetch(statusUrl+"?phase=poll",{cache:"no-store",credentials:"same-origin"});
+  const response=await fetch(statusUrl,{cache:"no-store",credentials:"same-origin"});
   if(!response.ok)throw new Error("Top Games verification is temporarily unavailable. Nothing has been counted.");
   return response.json();
 }
@@ -151,10 +150,6 @@ export function buildApiServer() {
 
         const recentUserVote = await hasRecentTopGamesVoteForUser(identity.guildId, identity.userId);
         if (recentUserVote) return { status: "cooldown" };
-
-        const providerStatus = await getTopGamesVoteStatus(identity.username);
-        if (providerStatus === 0) return { status: "waiting" };
-        if (providerStatus === 2) return { status: "already_claimed" };
 
         const recorded = await recordVerifiedTopGamesVote(
           identity.guildId,
