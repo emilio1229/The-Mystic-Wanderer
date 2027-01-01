@@ -4,7 +4,7 @@ import { env } from "../config/env.js";
 import { logInfo } from "../utils/logger.js";
 
 function isGuildAllowed(guildId: string): boolean {
-  return env.allowedGuildIds.length === 0 || env.allowedGuildIds.includes(guildId);
+  return env.allowedGuildIds.length > 0 && env.allowedGuildIds.includes(guildId);
 }
 
 async function enforceGuildAllowlist(guild: Guild): Promise<void> {
@@ -12,14 +12,18 @@ async function enforceGuildAllowlist(guild: Guild): Promise<void> {
     return;
   }
 
-  logInfo("Leaving unauthorized guild.", { guildId: guild.id, guildName: guild.name });
+  logInfo("Leaving unauthorized guild because it is not on the explicit allowlist.", {
+    guildId: guild.id,
+    guildName: guild.name,
+    allowlistConfigured: env.allowedGuildIds.length > 0
+  });
   await guild.leave().catch(() => {});
 }
 
-/** No-op when ALLOWED_GUILD_IDS is unset, so the bot behaves as before by default. */
+/** Leaves every guild not explicitly listed in ALLOWED_GUILD_IDS, including when it is unset. */
 export async function enforceStartupGuildAllowlist(client: BotClient): Promise<void> {
   if (env.allowedGuildIds.length === 0) {
-    return;
+    logInfo("ALLOWED_GUILD_IDS is empty. Guild access is deny-by-default.");
   }
 
   for (const guild of client.guilds.cache.values()) {
@@ -27,10 +31,10 @@ export async function enforceStartupGuildAllowlist(client: BotClient): Promise<v
   }
 }
 
-/** Leaves guilds the bot is invited into later, if they are not on the allowlist. */
+/** Leaves guilds the bot is invited into later unless they are explicitly allowlisted. */
 export function registerGuildCreateAccessControl(client: BotClient) {
   if (env.allowedGuildIds.length === 0) {
-    return;
+    logInfo("ALLOWED_GUILD_IDS is empty. Newly joined guilds will be rejected.");
   }
 
   client.on(Events.GuildCreate, guild => {
