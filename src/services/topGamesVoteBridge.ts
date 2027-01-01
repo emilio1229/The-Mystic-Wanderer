@@ -19,7 +19,7 @@ function isValidTopGamesUsername(value: string) {
 }
 
 function sign(value: string) {
-  return createHmac("sha256", env.token).update(value).digest("base64url");
+  return createHmac("sha256", env.topGamesTicketSecret).update(value).digest("base64url");
 }
 
 
@@ -80,8 +80,8 @@ async function requestTopGamesCode(endpoint: "check" | "claim-username", usernam
   if (!response.ok) throw new Error("Top Games rejected the vote verification request.");
 
   // Top Games' username API returns: 0 = no vote, 1 = unclaimed vote, 2 = already claimed.
-  const match = body.match(/^["']?([012])["']?$/) ??
-    body.match(/"(?:code|claimed|status)"\s*:\s*["']?([012])["']?/);
+  const match = body.match(/^[\"']?([012])[\"']?$/) ??
+    body.match(/"(?:code|claimed|status)"\\s*:\\s*[\"']?([012])[\"']?/);
   if (!match) throw new Error("Top Games returned an unrecognized vote response.");
   return Number(match[1]) as 0 | 1 | 2;
 }
