@@ -1,12 +1,14 @@
 # 🔮 The Mystic Wanderer
 
-The Mystic Wanderer is the official WoA Discord companion, guiding members through the Realm Portal, High Council, community systems and Arcane Realm.
+The Mystic Wanderer is the official Wizards of Ark (WoA) Discord companion. It brings the player Realm Portal, community progression, voting, giveaways, weekly hunts, events, RuneBound merchant references and the Arcane Realm RPG into one panel-first experience. Council tools are kept separate from player controls.
 
 
 
 ## ✨ What It Does
 
-- 🔮 **Realm Panel** — Player hub for Sigils, giveaways, bounties, events, rewards, achievements, leaderboard, and profile.
+- 🔮 **Realm Panel** — Private player hub for My WoA Journey, Community XP, achievements, titles, personal statistics, Astral Selection, Sigils, giveaways, bounties, events, rewards and leaderboards.
+- 🗳️ **Support WoA** — Voting links and verified vote tracking. Eligible ARK ASA Server Rankings votes can earn 10 Community XP after provider verification and account linking. Top Games remains link-only until reliable player-identity verification is available.
+- 🧙 **The Mystic Wanderer** — Occasional, Council-configured community appearances and an informational @mention guide in approved summon channels.
 - 🏛️ **High Council Panel** — Private admin controls for managing WoA community systems.
 - 💎 **Sigils** — Balances, daily rewards, transaction history, and redemptions.
 - 🎟️ **Giveaways** — Active giveaways with role-based eligibility and entry tracking.
@@ -27,7 +29,34 @@ The bot's primary commands are:
 
 Most administration is handled through **buttons, select menus, and modals inside the Council panel**.
 
-There are no separate slash commands for routine event or bounty administration.
+There are no separate slash commands for routine event or bounty administration. The bot is intentionally panel-first: players use `/realm`, while authorized staff use `/council`.
+
+### Getting Help / Mentioning the Wanderer
+
+A direct `@The Mystic Wanderer` mention in a Council-approved summon channel displays a short player guide. A mention does **not** open a panel or expose another player's profile. The current summon handler is administrator-gated; Council controls which channels are approved. The Wanderer's occasional banter, recognition and mystery appearances are separately restricted to channels and schedules configured by the Council.
+
+
+
+## 🧙 The Mystic Wanderer — Player Guide
+
+The Wanderer is the community companion and guide for Wizards of Ark. Use the panels rather than looking for a long list of commands:
+
+- **`/realm`** — Open your private player hub and its community systems.
+- **`/council`** — Open staff controls; access is restricted to authorized Council members.
+- **@The Mystic Wanderer** — In an approved summon channel, a direct mention returns the informational guide. It does not open a panel. The current summon handler is limited to server administrators.
+
+The Wanderer may also make occasional, light-hearted appearances, but only in channels and schedules explicitly configured by the Council. It does not spontaneously post across the server.
+
+### Player-facing systems
+
+- **My WoA Journey:** community profile, Community XP, achievements, titles, personal statistics and Astral Selection.
+- **Arcane Realm:** a separate fantasy RPG with Wizard classes, equipment, spells, Familiars, PvE Trials, Chronicle story progression and its own Arcane XP/Sigils. Arcane progression is separate from WoA Community XP and ARK progression.
+- **Merchant & Trade:** RuneBound calculators, approved pricing guides and trader references.
+- **Events & Rituals:** giveaways, weekly hunts and community gatherings. Each live post controls its own entry, proof or RSVP process.
+- **Support WoA:** voting links and verified vote status. Only a provider-verified, eligible ARK ASA Server Rankings vote linked to a Discord account earns the configured 10 Community XP. Top Games is link-only until trustworthy verification is supported.
+- **Realm Codex:** player-facing explanations of the Realm systems and how to use them.
+
+Player controls are private to the player wherever the interaction supports ephemeral panels. Council oversight and administrative tools are separate from player-facing controls.
 
 ## 🎟️ Giveaways
 
@@ -105,6 +134,7 @@ Players open the Realm to access:
 - 🏅 Achievements
 - 📊 Leaderboard
 - 👤 Profile
+- 🗳️ Support WoA voting panel
 
 The goal is simple: **open the panel, choose a path, and let the system handle the rest.**
 
@@ -221,7 +251,7 @@ ARK ASA vote polling configuration (only enable after the additive migration is 
 - `ARKASA_SERVER_SLUG` — WoA listing slug; defaults to `thewizardsofark`.
 - `ARKASA_VOTE_API_KEY` — private API key from the ARK ASA Server Rankings dashboard. The bot polls verified votes every 30 seconds and resolves linked EOS IDs to Discord accounts.
 
-The poller stores its `last_id` cursor in the existing PostgreSQL database, records provider vote IDs idempotently, and awards **10 Community XP** only when a vote is verified, unclaimed, within the provider's two-hour reward window, and linked to a Discord account. It claims the provider vote only after the XP transaction commits; failed provider claims are retried without awarding XP twice. Votes without a verified Discord identity never receive XP. No inbound webhook, webhook secret, public webhook route, or extra database is required. Top Games remains a voting link only until it can provide a reliable player identity.
+The poller stores its `last_id` cursor in the existing PostgreSQL database, records provider vote IDs idempotently, and awards **10 Community XP** only when a vote is verified, unclaimed, within the provider's two-hour reward window, and linked to a Discord account. It claims the provider vote only after the XP transaction commits; failed provider claims are retried without awarding XP twice. Votes without a verified Discord identity never receive XP. The current ARK ASA integration uses authenticated provider polling; it does not depend on a webhook. Top Games remains a voting link only until it can provide reliable player-identity verification. Never award XP for a button click, redirect, or unverified vote.
 
 ---
 

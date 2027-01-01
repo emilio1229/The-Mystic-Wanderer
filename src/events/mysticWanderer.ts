@@ -58,15 +58,16 @@ function buildHelpResponse() {
     .setAuthor({ name: "✦ WIZARDS, WARLOCKS & WITCHES  /  PLAYER GUIDE" })
     .setTitle("🧙 THE MYSTIC WANDERER")
     .setDescription(
-      "*Greetings, traveler. I can point you toward the tools and adventures of the WoA Realm.*\n\n" +
-      "**Start with /realm** to open your private player hub. Mentioning me only displays this public guide; it does not open a panel."
+      "*Greetings, traveler. I am the Wizards of Ark community companion — your guide to the Realm's player tools, adventures and community systems.*\n\n" +
+      "**Open /realm** for your private player hub. A direct @mention in an approved summon channel displays this guide only; it never opens a panel."
     )
     .addFields(
-      { name: "🧭 MY WOA JOURNEY", value: "Your profile, community XP, achievements, titles, personal statistics and Astral Selection.", inline: false },
-      { name: "🔮 ARCANE REALM", value: "Create a Wizard, prepare equipment, collect Familiars, enter PvE Trials and follow your Chronicle. Arcane progression is separate from community XP and ARK progression.", inline: false },
-      { name: "🪄 MERCHANT & CHRONICLES", value: "Find RuneBound calculators and approved pricing guides, plus the Realm Codex and community knowledge.", inline: false },
-      { name: "🎟️ EVENTS & RITUALS", value: "Browse giveaways, weekly hunts and community gatherings. Check each live post for its own entry, proof or RSVP instructions.", inline: false },
-      { name: "🏛️ COUNCIL", value: "**/council** is for authorized staff only. The Wanderer may also appear occasionally in channels selected by the Council.", inline: false }
+      { name: "🧭 MY WOA JOURNEY", value: "Your community profile, Community XP, achievements, titles, personal statistics and Astral Selection.", inline: false },
+      { name: "🔮 ARCANE REALM", value: "Create a Wizard, choose a class, equip gear and spells, collect Familiars, enter PvE Trials and follow the five-chapter Chronicle. Arcane progression is separate from Community XP and ARK progression.", inline: false },
+      { name: "🪄 MERCHANT & CODEX", value: "Use RuneBound calculators and approved pricing guides, browse trader references, and read the Realm Codex for player instructions.", inline: false },
+      { name: "🎟️ EVENTS & RITUALS", value: "Find giveaways, weekly hunts and community gatherings. Follow each live post for its entry, proof or RSVP instructions.", inline: false },
+      { name: "🗳️ SUPPORT WOA", value: "Open the voting panel from /realm. Eligible ARK ASA Server Rankings votes earn 10 Community XP only after provider verification and account matching. Top Games is currently link-only; unverified clicks never earn XP.", inline: false },
+      { name: "🏛️ COUNCIL", value: "**/council** is for authorized staff only. Occasional Wanderer appearances are limited to channels and schedules configured by the Council.", inline: false }
     )
     .setFooter({ text: "The Wizards of Ark  ✦  Your journey begins with /realm" });
   return { embeds: [embed], components: [] };
