@@ -7,7 +7,7 @@ import { recordVerifiedTopGamesVote } from "../services/topGamesVoteBridge.js";
 import { getWoAVoteSummary, setTopGamesUsername, WOA_VOTE_XP } from "../services/woaVotingService.js";
 
 const PANEL_ID = "woa:realm:voting";
-const TOP_GAMES_VOTE_URL = "https://top-games.net/arksa/thewizardsofark";
+const TOP_GAMES_VOTE_URL = "https://top-games.net/arksa/vote/thewizardsofark";
 const ARKASA_URL = "https://arkasaserver.com/server/thewizardsofark";
 
 function nextVoteLine(date: Date | null) {
