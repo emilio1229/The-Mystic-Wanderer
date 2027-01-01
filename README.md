@@ -53,7 +53,7 @@ The Wanderer may also make occasional, light-hearted appearances, but only in ch
 - **Arcane Realm:** a separate fantasy RPG with Wizard classes, equipment, spells, Familiars, PvE Trials, Chronicle story progression and its own Arcane XP/Sigils. Arcane progression is separate from WoA Community XP and ARK progression.
 - **Merchant & Trade:** RuneBound calculators, approved pricing guides and trader references.
 - **Events & Rituals:** giveaways, weekly hunts and community gatherings. Each live post controls its own entry, proof or RSVP process.
-- **Support WoA:** voting links and verified vote status. Only a provider-verified, eligible ARK ASA Server Rankings vote linked to a Discord account earns the configured 10 Community XP. Top Games is link-only until trustworthy verification is supported.
+- **Support WoA:** voting links and verified vote status. Only a provider-verified, eligible ARK ASA Server Rankings vote linked to a Discord account earns the configured 10 Community XP. Top Games votes are checked and claimed through the provider API after the player returns to the private panel; they never award Community XP.
 - **Realm Codex:** player-facing explanations of the Realm systems and how to use them.
 
 Player controls are private to the player wherever the interaction supports ephemeral panels. Council oversight and administrative tools are separate from player-facing controls.
