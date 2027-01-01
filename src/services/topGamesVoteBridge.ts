@@ -15,7 +15,7 @@ type TicketPayload = {
 
 function isValidTopGamesUsername(value: string) {
   return value.length >= 2 && value.length <= 64 &&
-    value.trim().length >= 2 && !/[\\u0000-\\u001f\\u007f]/u.test(value);
+    value.trim().length >= 2 && !Array.from(value).some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127);
 }
 
 function sign(value: string) {
