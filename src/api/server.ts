@@ -7,6 +7,7 @@ import {
   recordVerifiedTopGamesVote,
   verifyTopGamesVoteTicket
 } from "../services/topGamesVoteBridge.js";
+import { InMemoryRateLimiter } from "../utils/rateLimit.js";
 import { logError } from "../utils/logger.js";
 
 interface DiscordDirectoryQuery {
@@ -20,6 +21,10 @@ interface TopGamesBridgeQuery {
 }
 
 const TOP_GAMES_VOTE_URL = "https://top-games.net/arksa/thewizardsofark";
+const voteRateLimiter = new InMemoryRateLimiter();
+const VOTE_PAGE_LIMIT = 12;
+const VOTE_STATUS_LIMIT = 8;
+const VOTE_RATE_WINDOW_MS = 60_000;
 
 function parseRoleIds(value?: string) {
   return value
@@ -33,6 +38,19 @@ function isValidApiKey(candidate: string): boolean {
   const provided = Buffer.from(candidate);
 
   return expected.length === provided.length && timingSafeEqual(expected, provided);
+}
+
+function applyVoteRateLimit(
+  reply: { header(name: string, value: string): unknown; code(statusCode: number): { send(payload: string): unknown } },
+  key: string,
+  limit: number
+) {
+  const result = voteRateLimiter.consume(key, limit, VOTE_RATE_WINDOW_MS);
+  if (result.allowed) return false;
+
+  reply.header("Retry-After", String(Math.ceil(result.retryAfterMs / 1000)));
+  reply.code(429).send("Too many vote verification requests. Please wait a moment and try again.");
+  return true;
 }
 
 function topGamesBridgeHtml(ticket: string, username: string) {
@@ -127,6 +145,7 @@ export function buildApiServer() {
     const ticket = request.query.ticket ?? "";
     const identity = verifyTopGamesVoteTicket(ticket);
     if (!identity) return reply.code(404).type("text/plain").send("This personal vote link has expired. Refresh Support WoA to get a new one.");
+    if (applyVoteRateLimit(reply, "page:" + identity.guildId + ":" + identity.userId, VOTE_PAGE_LIMIT)) return;
 
     return reply
       .header("Cache-Control", "no-store")
@@ -142,6 +161,9 @@ export function buildApiServer() {
     async (request, reply) => {
       const identity = verifyTopGamesVoteTicket(request.query.ticket ?? "");
       if (!identity) return reply.code(404).send({ status: "expired" });
+      if (applyVoteRateLimit(reply, "status:" + identity.guildId + ":" + identity.userId, VOTE_STATUS_LIMIT)) {
+        return;
+      }
 
       try {
         if (request.query.phase !== "poll") {
