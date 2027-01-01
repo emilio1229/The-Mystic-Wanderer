@@ -1,7 +1,10 @@
 import {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, type Interaction
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags,
+  ModalBuilder, TextInputBuilder, TextInputStyle, type Interaction
 } from "discord.js";
-import { getWoAVoteSummary, WOA_VOTE_XP } from "../services/woaVotingService.js";
+import { env } from "../config/env.js";
+import { createTopGamesVoteTicket } from "../services/topGamesVoteBridge.js";
+import { getWoAVoteSummary, setTopGamesUsername, WOA_VOTE_XP } from "../services/woaVotingService.js";
 
 const PANEL_ID = "woa:realm:voting";
 const TOP_GAMES_VOTE_URL = "https://top-games.net/arksa/thewizardsofark";
@@ -11,8 +14,15 @@ function nextVoteLine(date: Date | null) {
   return date ? "<t:" + Math.floor(date.getTime() / 1000) + ":R>" : "**Ready now**";
 }
 
-export async function buildWoAVotingPanel(guildId: string, userId: string, username: string, notice?: string) {
+export async function buildWoAVotingPanel(guildId: string, userId: string, notice?: string) {
   const summary = await getWoAVoteSummary(guildId, userId);
+  const topGamesUsername = summary.topGamesUsername;
+  const trackingConfigured = Boolean(topGamesUsername && env.publicBaseUrl && env.topGamesApiKey);
+  const voteUrl = trackingConfigured
+    ? env.publicBaseUrl + "/vote/topgames?ticket=" + encodeURIComponent(
+        createTopGamesVoteTicket(guildId, userId, topGamesUsername!)
+      )
+    : TOP_GAMES_VOTE_URL;
 
   const embed = new EmbedBuilder()
     .setColor(0x542080)
@@ -25,13 +35,18 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, usern
       "⏳ Vote again in: " + nextVoteLine(summary.arkasaNextAt) + "\n" +
       "✧ Each verified vote earns **" + WOA_VOTE_XP + " Community XP** when your Discord/player account is linked.\n\n" +
       "**TOP GAMES**\n" +
+      "✦ Username: **" + (topGamesUsername ?? "Not set") + "**\n" +
       "✦ Lifetime successful votes: **" + summary.topGamesLifetime + "**\n" +
       "⏳ Vote again in: " + nextVoteLine(summary.topGamesNextAt) +
       (notice ? "\n\n" + notice : "")
     )
     .addFields({
-      name: "Top Games voting",
-      value: "Opens the official Wizards of Ark listing on Top Games. This button is link-only; votes are not credited to the WoA leaderboard or awarded Community XP unless reliable vote verification becomes available."
+      name: "Top Games vote tracking",
+      value: trackingConfigured
+        ? "Your Top Games username is linked to this Discord account. Use the vote button below, complete your vote, and keep the tracking page open while it confirms and claims the vote. Top Games votes are tracked separately and do not award Community XP."
+        : !topGamesUsername
+          ? "Set your exact Top Games / ARK player username first. The tracking page uses that username to match your completed vote to this Discord account."
+          : "Your username is saved, but automatic tracking is not configured yet. The vote link remains available; no vote will be counted until the tracking service is configured."
     })
     .setFooter({ text: "Support WoA • Vote on both listing sites" });
 
@@ -40,9 +55,10 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, usern
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder().setLabel("Vote on ARK ASA Rankings").setStyle(ButtonStyle.Link).setURL(ARKASA_URL),
-        new ButtonBuilder().setLabel("Vote on Top Games").setStyle(ButtonStyle.Link).setURL(TOP_GAMES_VOTE_URL)
+        new ButtonBuilder().setLabel("Vote on Top Games").setStyle(ButtonStyle.Link).setURL(voteUrl)
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder().setCustomId(PANEL_ID + ":username").setLabel(topGamesUsername ? "✏️ Update Top Games Username" : "🔗 Set Top Games Username").setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId(PANEL_ID + ":refresh").setLabel("🔄 Refresh").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("woa:realm:menu:journey").setLabel("◀ My WoA Journey").setStyle(ButtonStyle.Secondary)
       )
@@ -51,16 +67,60 @@ export async function buildWoAVotingPanel(guildId: string, userId: string, usern
 }
 
 export async function handleWoAVotingPanel(interaction: Interaction) {
+  if (interaction.isModalSubmit() && interaction.customId === PANEL_ID + ":username:submit") {
+    if (!interaction.guildId) {
+      await interaction.reply({ content: "Set your Top Games username inside the WoA server.", flags: MessageFlags.Ephemeral });
+      return true;
+    }
+    const username = interaction.fields.getTextInputValue("username").trim();
+    if (!/^[a-z0-9._]{2,32}$/i.test(username)) {
+      await interaction.reply({
+        content: "That username format is not supported. Enter 2–32 letters, numbers, periods, or underscores exactly as it appears on Top Games.",
+        flags: MessageFlags.Ephemeral
+      });
+      return true;
+    }
+    try {
+      await setTopGamesUsername(interaction.guildId, interaction.user.id, username);
+      const updated = await buildWoAVotingPanel(interaction.guildId, interaction.user.id, "✅ Top Games username saved. Your next vote will be linked to this Discord account.");
+      if (interaction.isFromMessage()) await interaction.update(updated);
+      else await interaction.reply({ ...updated, flags: MessageFlags.Ephemeral });
+    } catch (error) {
+      const duplicate = typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
+      await interaction.reply({
+        content: duplicate
+          ? "That Top Games username is already linked to another WoA Discord account. Check the spelling or contact the Council if this is your account."
+          : "I couldn't save that username right now. Please try again.",
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    return true;
+  }
+
   if (!interaction.isButton() || !interaction.customId.startsWith(PANEL_ID + ":")) return false;
   if (!interaction.guildId) {
     await interaction.reply({ content: "Open Support WoA inside the WoA server.", flags: MessageFlags.Ephemeral });
     return true;
   }
-  if (interaction.customId === PANEL_ID + ":open") {
-    // Replace the existing ephemeral Realm panel instead of creating a second message.
-    await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id, interaction.user.username));
+  if (interaction.customId === PANEL_ID + ":username") {
+    const summary = await getWoAVoteSummary(interaction.guildId, interaction.user.id);
+    const modal = new ModalBuilder()
+      .setCustomId(PANEL_ID + ":username:submit")
+      .setTitle("Top Games Username");
+    const input = new TextInputBuilder()
+      .setCustomId("username")
+      .setLabel("Your exact Top Games player username")
+      .setPlaceholder("Enter the username shown on Top Games")
+      .setStyle(TextInputStyle.Short)
+      .setRequired(true)
+      .setMinLength(2)
+      .setMaxLength(32);
+    if (summary.topGamesUsername) input.setValue(summary.topGamesUsername);
+    modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
+    await interaction.showModal(modal);
     return true;
   }
-  await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id, interaction.user.username));
+  // Refresh and navigation continue to edit this same ephemeral panel.
+  await interaction.update(await buildWoAVotingPanel(interaction.guildId, interaction.user.id));
   return true;
 }
