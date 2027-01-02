@@ -6,7 +6,7 @@ test("contains every creature in the approved WoA tier roster exactly once", () 
   const creatures = listRuneBoundCreatures();
   const names = creatures.map(item => item.name);
   assert.equal(new Set(names).size, names.length);
-  assert.equal(creatures.length, 135);
+  assert.equal(creatures.length, 136);
 });
 
 test("uses the confirmed Legendary placements", () => {
@@ -17,6 +17,8 @@ test("uses the confirmed Legendary placements", () => {
 
 test("uses the approved base creature tiers", () => {
   assert.equal(getRuneBoundCreatureTier("Rex")?.tier, "A");
+  assert.equal(getRuneBoundCreatureTier("Therizinosaur")?.tier, "A");
+  assert.equal(getRuneBoundCreatureTier("Therizinosaurus")?.creatureName, "Therizinosaur");
   assert.equal(getRuneBoundCreatureTier("Wyvern")?.tier, "S");
   assert.equal(getRuneBoundCreatureTier("Ice Wyvern")?.tier, "A");
   assert.equal(getRuneBoundCreatureTier("Maeguana")?.tier, "B");
