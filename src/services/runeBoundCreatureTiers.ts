@@ -28,7 +28,7 @@ const CREATURES: Record<RuneBoundCreatureTier, string[]> = {
     "Gigantoraptor", "Gryphon", "Helicoprion", "Ice Wyvern", "Malwyn", "Managarmr",
     "Megalosaurus", "Megaraptor", "Megatherium", "Minotaurus", "Phoenix",
     "Plesiosaur", "Pyromane", "Quetzal", "Ravager", "Reaper", "Rex", "Solwyn",
-    "Spino", "Tapejara", "Veilwyn", "Velonasaur", "Xiphactinus", "Yi Ling",
+    "Spino", "Tapejara", "Therizinosaur", "Veilwyn", "Velonasaur", "Xiphactinus", "Yi Ling",
     "Yutyrannus", "Zuffin"
   ],
   B: [
@@ -56,6 +56,7 @@ const ALIASES: Record<string, string> = {
   spinosaurus: "Spino",
   magmasaurus: "Magmasaur",
   trike: "Triceratops",
+  therizinosaurus: "Therizinosaur",
   "fire wyvern": "Wyvern",
   "poison wyvern": "Wyvern",
   "lightning wyvern": "Wyvern",
